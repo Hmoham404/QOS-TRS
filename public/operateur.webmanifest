@@ -1,0 +1,18 @@
+{
+  "id": "/operateur",
+  "name": "QOS Opérateur · Saisie par heure",
+  "short_name": "QOS Opérateur",
+  "description": "Saisie de la production heure par heure : quantités, rebuts et arrêts de la machine.",
+  "lang": "fr",
+  "start_url": "/operateur",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f8fa",
+  "theme_color": "#102c37",
+  "icons": [
+    {"src":"/icons/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"/icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
+    {"src":"/icons/maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ]
+}

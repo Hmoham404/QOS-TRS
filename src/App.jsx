@@ -214,7 +214,7 @@ function Workshop({ department, onDepartmentChange }) {
     setReturnPage("history");
   };
   return <div className={`app ${meeting ? "meeting" : ""}`} data-department={department}>
-    {reportOpen && <Suspense fallback={<div className="loading" role="status">{translate("Chargement des donn?es?")}</div>}><ProductionReport onClose={() => setReportOpen(false)} /></Suspense>}
+    {reportOpen && <Suspense fallback={<div className="loading" role="status">{translate("Chargement des données…")}</div>}><ProductionReport onClose={() => setReportOpen(false)} /></Suspense>}
     {menu && <button className="menu-overlay" aria-label={translate("Fermer le menu")} onClick={() => setMenu(false)} />}
     <aside className={`sidebar ${menu ? "open" : ""}`}><a className="brand" href="#" onClick={e => {
         e.preventDefault();

@@ -63,6 +63,7 @@ export async function saveRecord(record, department = 'injection') {
       let retry=record.updated_at?supabase.from('production_records').update(r).eq('id',r.id).eq('updated_at',record.updated_at):supabase.from('production_records').insert(r);
       ({data,error}=await retry.select());
     }
+    if(error?.code==='PGRST204' && /hourly_log/.test(error.message)) throw new Error('Exécutez supabase/18_hourly_log.sql dans SQL Editor pour activer la saisie par heure. Vos heures sont conservées sur cet appareil.');
     if(error?.code==='PGRST204' && /sorting_hours/.test(error.message)) throw new Error('Exécutez supabase/14_sorting_hours.sql dans SQL Editor. Le brouillon est conservé.');
     if(error?.code==='PGRST204' && /operator_count|labor_duration_hours|work_order/.test(error.message)) throw new Error('Exécutez supabase/13_labor_and_work_order.sql dans SQL Editor. Le brouillon est conservé.');
     if(error?.code==='PGRST204' && /shift_duration_min|pause_min|meeting_min|five_s_min/.test(error.message)) throw new Error('Exécutez supabase/11_shift_time.sql puis supabase/12_net_opening_time.sql dans SQL Editor. Le brouillon est conservé.');
@@ -70,8 +71,9 @@ export async function saveRecord(record, department = 'injection') {
     if(error)throw new Error(error.code==='23505'?'Un relevé existe déjà pour cette date, ce poste, cette presse et cet article. Modifiez-le depuis l’historique.':error.code==='PGRST204'&&/planned_qty/.test(error.message)?'Exécutez supabase/05_planning_public_access.sql dans SQL Editor. Le brouillon et sa quantité planifiée sont conservés.':error.message);
     if(!data?.length)throw new Error('Ce relevé a été modifié par un autre utilisateur. Actualisez avant de réessayer.');
     reader.invalidate(department);
+    return data[0];
   } else {
-    localStore().saveRecord(record, department);
+    return localStore().saveRecord(record, department);
   }
 }
 export async function saveReference(table,item,department = 'injection') {

@@ -19,6 +19,8 @@ const quote=v=>v==null?'NULL':typeof v==='boolean'?String(v):typeof v==='number'
 const definitions=[['presses',data.presses,['id','name','active']],['articles',data.articles,['id','code','name','cavities','mold_cycle_seconds','standard_seconds','active']],['production_records',data.records,['id','date','shift','press_id','article_id','opening_min','planned_min','breakdown_min','startup_min','changeover_min','good_qty','startup_rejects','production_rejects','labor_hours','cycle_seconds','standard_seconds','notes','source','source_row']]];
 definitions[2][1]=data.records.map(r=>({...extraLossDefaults(),...r,planned_qty:r.planned_qty??null,shift_start:r.shift_start??null,timeline_complete:!!r.timeline_complete,stop_events:r.stop_events||[]}));
 definitions[2][2].push(...EXTRA_LOSS_FIELDS,'shift_start','timeline_complete','stop_events','planned_qty');
+// La saisie horaire n'exige 18_hourly_log.sql que si la sauvegarde en contient.
+if(data.records.some(r=>r.hourly_log?.length)){definitions[2][1]=definitions[2][1].map(r=>({...r,hourly_log:r.hourly_log||[]}));definitions[2][2].push('hourly_log');}
 if(department!=='injection') {
   for(const definition of definitions) {
     definition[1]=definition[1].map(item=>({...item,department}));

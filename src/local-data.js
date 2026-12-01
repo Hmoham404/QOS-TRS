@@ -41,6 +41,7 @@ export function createLocalStore(seed, storage) {
     r.updated_at = new Date().toISOString();
     data.records = old ? data.records.map(x => x.id === r.id ? r : x) : [...data.records,r];
     storage.setItem(key(department),JSON.stringify(data));
+    return r;
   }
   function saveReference(table, item, department = 'injection') {
     if (!['presses','articles'].includes(table)) throw new Error('Type de référence invalide.');

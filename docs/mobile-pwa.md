@@ -1,5 +1,18 @@
 # QOS : quantité planifiée, accès direct et mobile
 
+## Saisie opérateur heure par heure (1er décembre 2026)
+
+Page **`/operateur`**, installable comme PWA (« QOS Opérateur ») ou via l'APK `public/downloads/qos-operateur.apk` (package `app.qos.operateur`, même signature que QOS Injection, installable à côté).
+
+- L'opérateur choisit atelier, date, poste (proposé selon l'heure : 06–14, 14–22, 22–06), machine, article et effectif MOD.
+- Pour chaque heure : quantité conforme, rebuts production, rebuts démarrage/réglage, arrêts par cause (60 min max), commentaire. L'objectif horaire vient du cycle de l'article.
+- Chaque heure met à jour **le relevé du poste** : quantités, rebuts et pertes sont la somme des heures, le détail est gardé dans `production_records.hourly_log`. Tableau de bord, J−1, courbes et exports n'ont pas changé.
+- Hors connexion, les heures restent sur l'appareil et partent automatiquement au retour du réseau. Deux appareils sur le même poste fusionnent leurs heures créneau par créneau.
+- Un poste déjà rempli dans la saisie complète n'est pas écrasé : la saisie horaire est refusée pour ce poste.
+
+Mise en service : exécuter `supabase/18_hourly_log.sql` dans SQL Editor, publier le site, puis distribuer l'APK (`node scripts/build-android.mjs operateur` pour le reconstruire).
+
+
 ## Mise à jour du 23 octobre 2026
 
 Le site propose FR, AR, EN, IT et 中文 sur les sept écrans, avec persistance de la langue et disposition de droite à gauche pour l’arabe. Le sélecteur de l’atelier donne accès à Injection et aux espaces vides Assemblage, Soudure, Métallisation et Sérigraphie. Ces quatre espaces ne sont pas encore reliés à une base métier.

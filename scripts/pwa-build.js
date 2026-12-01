@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-const publicFiles=['manifest.webmanifest','favicon.svg','icons/icon-192.png','icons/icon-512.png','icons/maskable-512.png','icons/apple-touch-icon.png'];
+const publicFiles=['manifest.webmanifest','operateur.webmanifest','favicon.svg','icons/icon-192.png','icons/icon-512.png','icons/maskable-512.png','icons/apple-touch-icon.png'];
 export function pwaBuild(){
   return {name:'qos-pwa',apply:'build',enforce:'post',generateBundle(_,bundle){
     const template=readFileSync(new URL('./sw-template.js',import.meta.url),'utf8');
