@@ -22,6 +22,7 @@ import "./theme.css";
 import "./departments.css";
 import "./theme.js";
 import "./labor.css";
+import "./tablet.css";
 import { startPwa } from "./pwa";
 startPwa();
 // /operateur : saisie heure par heure pour les opérateurs, installable séparément.
@@ -29,8 +30,8 @@ const operator = /^\/operateur(\/|$)/.test(location.pathname);
 const OperatorApp = lazy(() => import("./OperatorApp.jsx"));
 if (operator) {
   document.querySelector('link[rel="manifest"]')?.setAttribute("href", "/operateur.webmanifest");
-  document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute("content", "QOS Opérateur");
-  document.title = "QOS Opérateur · Saisie par heure";
+  document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute("content", "QOS Production");
+  document.title = "QOS Production · Saisie par heure";
 }
 class ErrorBoundary extends React.Component {
   state = {

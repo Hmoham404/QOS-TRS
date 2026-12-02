@@ -1,7 +1,7 @@
 {
   "id": "/operateur",
-  "name": "QOS Opérateur · Saisie par heure",
-  "short_name": "QOS Opérateur",
+  "name": "QOS Production · Saisie par heure",
+  "short_name": "QOS Production",
   "description": "Saisie de la production heure par heure : quantités, rebuts et arrêts de la machine.",
   "lang": "fr",
   "start_url": "/operateur",

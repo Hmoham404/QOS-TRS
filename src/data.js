@@ -76,6 +76,24 @@ export async function saveRecord(record, department = 'injection') {
     return localStore().saveRecord(record, department);
   }
 }
+// Suppression depuis l'historique : refusée si le relevé a changé depuis son affichage.
+export async function deleteRecord(record, department = 'injection') {
+  departmentConfig(department);
+  if (record.department && record.department !== department) throw new Error('Le relevé appartient à un autre département.');
+  if (configured) {
+    if(!navigator.onLine)throw new Error('Reconnectez-vous pour supprimer ce relevé de la base partagée.');
+    const {supabase,reader}=await cloud();
+    let query=supabase.from('production_records').delete().eq('id',record.id);
+    if(record.updated_at)query=query.eq('updated_at',record.updated_at);
+    const {data,error}=await query.select('id');
+    if(error)throw new Error(error.code==='42501'?'Exécutez supabase/19_delete_records.sql dans SQL Editor pour autoriser la suppression des relevés.':error.message);
+    // Sans droit de suppression, PostgREST ne renvoie aucune ligne : même message que le conflit, avec la cause probable.
+    if(!data?.length)throw new Error('Le relevé n’a pas été supprimé : il a été modifié entre-temps, ou la base n’autorise pas encore la suppression (supabase/19_delete_records.sql). Actualisez puis réessayez.');
+    reader.invalidate(department);
+  } else {
+    localStore().deleteRecord(record, department);
+  }
+}
 export async function saveReference(table,item,department = 'injection') {
   departmentConfig(department);
   if (!['presses','articles'].includes(table)) throw new Error('Type de référence invalide.');

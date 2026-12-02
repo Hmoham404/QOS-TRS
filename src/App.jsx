@@ -12,8 +12,9 @@ import LanguageSelector from "./LanguageSelector.jsx";
 import ThemeSwitcher from "./ThemeSwitcher.jsx";
 import DepartmentSwitcher, { DEPARTMENTS, EmptyDepartment, getSavedDepartment } from "./DepartmentSwitcher.jsx";
 import ExcelExport from "./ExcelExport.jsx";
+import HistoryView from "./HistoryView.jsx";
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { Activity, ChartNoAxesCombined, LayoutDashboard, ClipboardPenLine, History, Factory, Settings2, ChevronRight, Plus, Monitor, Download, RefreshCw, LogOut, Database, X, AlertCircle, Check, Menu, ArrowUpRight, SlidersHorizontal } from "lucide-react";
+import { Clock3, Activity, ChartNoAxesCombined, LayoutDashboard, ClipboardPenLine, History, Factory, Settings2, ChevronRight, Plus, Monitor, Download, RefreshCw, LogOut, Database, X, AlertCircle, Check, Menu, ArrowUpRight, SlidersHorizontal } from "lucide-react";
 import { configured, configError, loadData, download, dataScope } from "./data";
 import PwaControls from "./PwaControls";
 import DraftList from "./DraftList";
@@ -219,7 +220,7 @@ function Workshop({ department, onDepartmentChange }) {
     <aside className={`sidebar ${menu ? "open" : ""}`}><a className="brand" href="#" onClick={e => {
         e.preventDefault();
         go("comparison");
-      }}><span className="brand-mark"><Activity size={24} /></span><span>OEE/DLE</span></a><DepartmentSwitcher department={department} onChange={changeDepartment} /><p className="nav-label">{translate("PILOTAGE DE L’ATELIER")}</p><nav>{sections.map(([key, label, Icon]) => <button key={key} className={page === key ? "active" : ""} onClick={() => go(key)}><Icon size={19} />{translate(label)}{page === key && <span className="nav-active" />}</button>)}</nav></aside>
+      }}><span className="brand-mark"><Activity size={24} /></span><span>OEE/DLE</span></a><DepartmentSwitcher department={department} onChange={changeDepartment} /><p className="nav-label">{translate("PILOTAGE DE L’ATELIER")}</p><nav>{sections.map(([key, label, Icon]) => <button key={key} className={page === key ? "active" : ""} onClick={() => go(key)}><Icon size={19} />{translate(label)}{page === key && <span className="nav-active" />}</button>)}</nav><a className="nav-operator" href="/operateur"><Clock3 size={19} /><span>{translate("Saisie opérateur")}<small>{translate("Par heure · mobile")}</small></span><ArrowUpRight size={15} /></a></aside>
     <main className="main"><header className="topbar"><div className="breadcrumb"><IconButton label={translate("Ouvrir le menu")} onClick={() => setMenu(true)}><Menu size={19} /></IconButton><span>{translate("Atelier")} {translate(selectedDepartment.name)}</span><ChevronRight size={14} /><strong>{sections.find(s => s[0] === page)?.[1]}</strong></div><div className="top-actions"><button type="button" className="btn report-trigger" onClick={() => setReportOpen(true)}><FileText size={16}/>{translate("Rapport de production")}</button><LanguageSelector /><ThemeSwitcher /><span className={`connection ${configured ? "cloud" : ""}`}><Database size={14} />{configured ? data?.offline ? translate("Copie hors connexion") : data ? translate("Atelier partagé") : translate("Connexion…") : translate("Mode local")}</span><span className="top-date">{new Date().toLocaleDateString(getLocale(), {
               day: "numeric",
               month: "long",
@@ -260,7 +261,7 @@ function Workshop({ department, onDepartmentChange }) {
               to: ""
             }));
           }} />}
-      {page === "history" && <HistoryView rows={filtered} data={data} onEdit={edit} canWrite={canWrite} target={target / 100} />}
+      {page === "history" && <HistoryView rows={filtered} data={data} onEdit={edit} canWrite={canWrite} target={target / 100} onExport={rows => exportCSV(rows, data)} refresh={refresh} />}
       {page === "references" && <References data={data} canEdit={role === "admin"} refresh={refresh} notify={setNotice} />}
       {page === "settings" && <Settings data={data} target={target} setTarget={n => {
             setTarget(n);
@@ -271,26 +272,6 @@ function Workshop({ department, onDepartmentChange }) {
       <footer className="footer"><span>QOS <span>/</span>{" "}{translate("Atelier")} {translate(selectedDepartment.name)}</span><span>{translate("Des données utiles. Des décisions concrètes.")}</span></footer></div>
     </main>{notice && <div className="toast" role="status"><Check size={19} />{translate(notice)}<IconButton label={translate("Fermer la notification")} onClick={() => setNotice("")}><X size={16} /></IconButton></div>}
   </div>;
-}
-function HistoryView({
-  rows,
-  data,
-  onEdit,
-  canWrite,
-  target
-}) {
-  const translate = useDepartmentText();
-  const [search, setSearch] = useState(""),
-    [page, setPage] = useState(1);
-  useEffect(() => setPage(1), [rows.length, search]);
-  const matching = rows.filter(r => [data.presses.find(p => p.id === r.press_id)?.name, data.articles.find(a => a.id === r.article_id)?.name, r.notes, r.work_order, isSortingOnly(r) ? translate("Tri uniquement") : translate("Production")].join(" ").toLowerCase().includes(search.toLowerCase())).sort((a, b) => b.date.localeCompare(a.date) || SHIFTS.indexOf(a.shift) - SHIFTS.indexOf(b.shift));
-  const max = Math.max(1, Math.ceil(matching.length / 15)),
-    current = Math.min(page, max);
-  return <section className="panel history-panel"><div className="panel-heading"><div><h2>{translate("Tous les relevés ")}<span className="count">{matching.length}</span></h2><p>{translate("Retrouvez et corrigez les saisies de votre atelier.")}</p></div><div className="inline-actions"><input aria-label={translate("Rechercher un relevé")} placeholder={translate("Rechercher une presse, un article…")} value={search} onChange={e => setSearch(e.target.value)} /><ExcelExport rows={matching} data={data} /><button className="btn" onClick={() => exportCSV(matching, data)} disabled={!matching.length}><Download size={17} />{translate("Exporter CSV")}</button></div></div>{!matching.length ? <Empty /> : <><div className="table-scroll"><table><thead><tr><th>{translate("Date / poste")}</th><th>{translate("Presse")}</th><th>{translate("Article")}</th><th>{translate("Numéro OF")}</th><th>{translate("MOD")}</th><th>{translate("Planifiées")}</th><th>{translate("Conformes")}</th><th>{translate("Rebuts")}</th><th>{translate("OEE")}</th><th>{translate("DLE")}</th><th>{translate("État")}</th><th><span className="sr-only">{translate("Action")}</span></th></tr></thead><tbody>{matching.slice((current - 1) * 15, current * 15).map(r => {
-              const c = calculate(r),
-                a = data.articles.find(a => a.id === r.article_id);
-              return <tr key={r.id}><td><strong>{dateLabel(r.date)} {r.date.slice(0, 4)}</strong><small>{translate(r.shift)}{isSortingOnly(r) ? ` · ${translate("Tri uniquement")} · ${num(r.sorting_hours, 2)} ${translate("h")}` : ""}</small></td><td><span className="press-name"><Factory size={16} />{data.presses.find(p => p.id === r.press_id)?.name}</span></td><td><strong>{a?.name}</strong><small>{a?.code}</small></td><td>{r.work_order || "—"}</td><td>{num(r.operator_count)}</td><td>{num(r.planned_qty)}</td><td>{num(r.good_qty)}</td><td>{num(c.rejects)}</td><td className="numeric-emphasis">{percent(c.trs)}</td><td>{percent(c.dle)}</td><td><Badge value={c.trs} target={r.trs_target ?? target} /></td><td><button className="text-button" onClick={() => onEdit(r)}>{canWrite ? translate("Modifier") : translate("Consulter")}<ChevronRight size={14} /></button></td></tr>;
-            })}</tbody></table></div><div className="pagination"><span>{matching.length}{translate(" relevés · ")}{current} / {max}</span><div><button className="btn" disabled={current === 1} onClick={() => setPage(current - 1)}>{translate("Précédent")}</button><button className="btn" disabled={current === max} onClick={() => setPage(current + 1)}>{translate("Suivant")}</button></div></div></>}</section>;
 }
 function Settings({
   data,

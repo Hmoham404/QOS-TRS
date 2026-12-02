@@ -38,10 +38,19 @@ export function createLocalStore(seed, storage) {
     if (old?.updated_at && old.updated_at !== record.updated_at) throw new Error('Ce relevé a changé dans un autre onglet. Actualisez la page.');
     delete r.created_by;
     if (old?.created_at) r.created_at = old.created_at;
-    r.updated_at = new Date().toISOString();
+    // Each version must be strictly newer, even for two saves within the same millisecond.
+    const previous = old?.updated_at ? Date.parse(old.updated_at) : 0;
+    r.updated_at = new Date(Math.max(Date.now(), previous + 1)).toISOString();
     data.records = old ? data.records.map(x => x.id === r.id ? r : x) : [...data.records,r];
     storage.setItem(key(department),JSON.stringify(data));
     return r;
+  }
+  function deleteRecord(record, department = 'injection') {
+    const data = read(department), old = data.records.find(x => x.id === record.id);
+    if (!old) throw new Error('Ce relevé n’existe plus. Actualisez la page.');
+    if (old.updated_at && record.updated_at && old.updated_at !== record.updated_at) throw new Error('Ce relevé a changé dans un autre onglet. Actualisez la page.');
+    data.records = data.records.filter(x => x.id !== record.id);
+    storage.setItem(key(department),JSON.stringify(data));
   }
   function saveReference(table, item, department = 'injection') {
     if (!['presses','articles'].includes(table)) throw new Error('Type de référence invalide.');
@@ -57,5 +66,5 @@ export function createLocalStore(seed, storage) {
     data[table] = data[table].some(x => x.id === item.id) ? data[table].map(x => x.id === item.id ? reference : x) : [...data[table],reference];
     storage.setItem(key(department),JSON.stringify(data));
   }
-  return {read,saveRecord,saveReference};
+  return {read,saveRecord,deleteRecord,saveReference};
 }

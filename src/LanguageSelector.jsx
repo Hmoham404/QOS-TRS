@@ -1,6 +1,6 @@
 import { LANGUAGES, setLanguage, t as translate } from "./i18n.js";
 import useLanguage from "./useLanguage.js";
-function Flag({
+export function Flag({
   code
 }) {
   if (code === "ar") return <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" fill="#ed2338" /><circle cx="12" cy="12" r="7" fill="white" /><circle cx="11" cy="12" r="4.5" fill="#ed2338" /><circle cx="12.7" cy="11" r="3.6" fill="white" /><path d="m14 9 .8 1.7 1.9.2-1.4 1.3.3 1.8-1.6-.9-1.6.9.3-1.8-1.3-1.3 1.8-.2Z" fill="#ed2338" /></svg>;

@@ -11,6 +11,8 @@ export default function PwaControls({
     [error, setError] = useState("");
   const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
   const native = /QOSAndroid\//.test(navigator.userAgent);
+  const [hidden, setHidden] = useState(() => { try { return localStorage.getItem("qos-install-hidden") === "1"; } catch { return false; } });
+  function hide() { setHidden(true); try { localStorage.setItem("qos-install-hidden", "1"); } catch { /* Hidden for this visit only. */ } }
   async function requestInstall() {
     try {
       if (await install()) return;
@@ -20,7 +22,15 @@ export default function PwaControls({
     dialog.current?.showModal();
   }
   return <>
-    {!native && <section className="mobile-install" aria-label={translate("Installer QOS sur mobile")}><div><span className="mobile-install-title"><Smartphone size={21} />{translate("Votre atelier sur mobile")}</span><p>{apple ? translate("Installez QOS sur votre écran d’accueil depuis Safari.") : translate("Téléchargez l’application Android ou installez QOS depuis votre navigateur.")}</p></div><div className="mobile-install-actions">{!apple && <a className="btn primary" href="/downloads/qos-injection.apk" download="QOS-Injection.apk"><Download size={17} />{translate("Télécharger l’APK Android")}</a>}{!pwa.installed && <button className="btn" type="button" onClick={requestInstall}><Smartphone size={17} />{apple ? translate("Installer sur iPhone") : translate("Installer depuis le navigateur")}</button>}</div>{!apple && <small>{translate("Android : après le téléchargement, ouvrez le fichier APK et confirmez l’installation. iPhone : installation depuis Safari.")}</small>}</section>}
+    {!native && !hidden && <section className="mobile-install compact" aria-label={translate("Installer QOS sur mobile")}>
+      <span className="mobile-install-title"><Smartphone size={19} />{translate("Applications mobiles")}</span>
+      <div className="mobile-install-actions">
+        {!apple && <a className="btn primary" href="/downloads/qos-injection.apk" download="QOS-Injection.apk" title={translate("Android : après le téléchargement, ouvrez le fichier APK et confirmez l’installation. iPhone : installation depuis Safari.")}><Download size={16} />{translate("APK Tableau de bord")}</a>}
+        {!apple && <a className="btn" href="/downloads/qos-operateur.apk" download="QOS-Operateur.apk"><Download size={16} />{translate("APK Opérateur (par heure)")}</a>}
+        {!pwa.installed && <button className="btn" type="button" onClick={requestInstall}><Smartphone size={16} />{apple ? translate("Installer sur iPhone") : translate("Installer depuis le navigateur")}</button>}
+      </div>
+      <button type="button" className="icon-button mobile-install-close" aria-label={translate("Masquer")} title={translate("Masquer")} onClick={hide}><X size={16} /></button>
+    </section>}
     {(pwa.offline || cachedAt) && <div className="pwa-notice"><WifiOff size={20} /><div><strong>{pwa.offline ? translate("Hors connexion") : translate("Dernière copie disponible")}</strong><p>{shared ? translate("Les brouillons restent sur cet appareil. Reconnectez-vous puis enregistrez-les pour les partager.") : translate("Les relevés restent enregistrables sur cet appareil. Ils ne sont pas partagés avec les autres appareils.")}{cachedAt && translate(" Données consultées le {0}.", [new Date(cachedAt).toLocaleString(getLocale())])}</p></div></div>}
     {pwa.waiting && <div className="pwa-notice"><RefreshCw size={20} /><div><strong>{translate("Une nouvelle version est prête")}</strong><p>{translate("Vos brouillons conservés seront disponibles après la mise à jour.")}</p></div><button className="btn primary" type="button" onClick={applyUpdate}>{translate("Mettre à jour")}</button></div>}
     {pwa.error && <p className="error">{translate(pwa.error)}</p>}

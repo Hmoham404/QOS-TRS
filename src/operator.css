@@ -202,3 +202,205 @@
   .op-row { grid-template-columns: 1fr; }
   .op-kpis { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* Choix de la machine en tuiles. */
+.op-presses { border: 0; margin: 0; padding: 0; min-width: 0; }
+.op-presses legend { padding: 0; margin-bottom: 6px; }
+.op-press-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.op-press {
+  display: grid;
+  gap: 3px;
+  min-height: 64px;
+  padding: 10px 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-soft);
+  color: var(--text);
+  font: inherit;
+  text-align: center;
+}
+.op-press strong { font-size: 16px; font-weight: 800; }
+.op-press small { font-size: 11px; font-weight: 700; color: var(--text-muted); }
+.op-press.hourly small { color: var(--accent); }
+.op-press.full small { color: #a2202f; }
+:root[data-theme=dark] .op-press.full small { color: #ff9aa6; }
+.op-press[aria-pressed=true] { border: 2px solid var(--accent); background: var(--accent-soft); padding: 9px 7px; }
+.op-press:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* Avancement du poste. */
+.op-progress { display: grid; gap: 10px; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+.op-progress-text { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; font-size: 14px; }
+.op-missed { color: #a2202f; font-weight: 800; font-size: 13px; }
+:root[data-theme=dark] .op-missed { color: #ff9aa6; }
+.op-progress-bar { display: flex; gap: 4px; }
+.op-progress-bar i { flex: 1; height: 8px; border-radius: 4px; background: var(--line); }
+.op-progress-bar i.done { background: #1f9d6e; }
+.op-progress-bar i.pending { background: #e0a020; }
+.op-progress-bar i.now { background: var(--accent); opacity: .45; }
+
+/* Tablette : plus d'espace, heures sur deux colonnes, fenêtre centrée. */
+@media (min-width: 700px) {
+  .op-main { max-width: 920px; padding: 22px 24px 40px; gap: 16px; }
+  .op-setup { max-width: 680px; width: 100%; justify-self: center; }
+  .op-press-grid { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); }
+  .op-hours { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .op-kpis strong { font-size: 26px; }
+  .op-kpis div { padding: 14px 10px; }
+  .op-progress { grid-template-columns: 1fr auto; align-items: center; }
+  .op-progress-bar { grid-column: 1; }
+  .op-progress .op-btn.big { grid-column: 2; grid-row: 1 / span 2; width: auto; padding-inline: 26px; }
+  .op-sheet-backdrop { align-items: center; padding: 24px; }
+  .op-sheet { border-radius: 20px; max-height: 90vh; max-width: 600px; }
+  .op-sheet-actions { bottom: -16px; }
+}
+
+/* En-tête : logo, titre « QOS Production » et drapeaux sur une ligne. */
+.op-brand { gap: 10px; font-size: 17px; letter-spacing: -.2px; white-space: nowrap; }
+.op-brand b { color: #65dcb8; font-weight: 800; }
+.op-logo { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, #16a18c, #0b6e62); color: #fff; flex: none; }
+.op-languages { flex-wrap: nowrap; gap: 4px; }
+.op-languages button { display: inline-flex; align-items: center; gap: 5px; padding: 4px 7px; }
+.op-flag { display: inline-flex; width: 18px; height: 18px; border-radius: 50%; overflow: hidden; flex: none; box-shadow: 0 0 0 1px #ffffff30; }
+.op-flag svg { width: 100%; height: 100%; display: block; }
+@media (max-width: 480px) {
+  .op-top { padding-inline: 10px; }
+  .op-brand { font-size: 15px; gap: 7px; }
+  .op-logo { width: 30px; height: 30px; }
+  .op-languages { gap: 1px; }
+  .op-languages button { font-size: 0; padding: 6px; min-width: 32px; justify-content: center; }
+}
+
+/* Couleur de l'atelier : réutilise la palette --dept-* de departments.css. */
+.op-app[data-department] {
+  --accent: var(--dept-ink);
+  --accent-soft: var(--dept-soft);
+  --focus: var(--dept-ink);
+  --canvas: var(--dept-canvas);
+}
+:root[data-theme=dark] .op-app[data-department] { --accent: var(--dept-bright); --focus: var(--dept-bright); }
+.op-app[data-department] .op-top { background: var(--dept-sidebar-deep); border-block-end: 3px solid var(--dept-bright); transition: background .25s; }
+.op-app[data-department] .op-brand b { color: var(--dept-bright); }
+.op-app[data-department] .op-logo { background: linear-gradient(135deg, var(--dept-hero), var(--dept-sidebar)); box-shadow: inset 0 0 0 1px #ffffff26; }
+.op-app[data-department] .op-languages button[aria-pressed=true] { background: color-mix(in srgb, var(--dept-bright) 22%, transparent); }
+.op-app[data-department] .op-shift-head { border-inline-start: 5px solid var(--accent); }
+.op-app[data-department] .op-btn.primary:hover { filter: brightness(.92); }
+
+/* Choix de l'atelier en tuiles, chacune dans sa couleur. */
+.op-departments { border: 0; margin: 0; padding: 0; min-width: 0; }
+.op-departments legend { padding: 0; margin-bottom: 6px; }
+.op-department-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 8px; }
+.op-department {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 12px 6px 10px;
+  min-height: 82px;
+  border: 1px solid var(--dept-border);
+  border-radius: 13px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+.op-department-icon { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; background: var(--dept-soft); color: var(--dept-ink); }
+:root[data-theme=dark] .op-department-icon { color: var(--dept-bright); }
+.op-department[aria-pressed=true] { border: 2px solid var(--dept-ink); background: var(--dept-soft); padding: 11px 5px 9px; }
+:root[data-theme=dark] .op-department[aria-pressed=true] { border-color: var(--dept-bright); }
+.op-department[aria-pressed=true] .op-department-icon { background: var(--dept-ink); color: #fff; }
+.op-department:focus-visible { outline: 2px solid var(--dept-ink); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .op-app[data-department] .op-top { transition: none; } }
+
+/* Sélection multiple des presses. */
+.op-presses legend small { font-weight: 600; color: var(--text-muted); margin-inline-start: 4px; }
+.op-press { position: relative; }
+.op-press-check { position: absolute; inset-block-start: 6px; inset-inline-end: 6px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: #fff; }
+:root[data-theme=dark] .op-press-check { color: #062420; }
+.op-press-tools { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 13px; font-weight: 700; color: var(--text-secondary); }
+.op-machine-list { display: grid; gap: 10px; }
+.op-machine { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-inline-start: 4px solid var(--accent); border-radius: 13px; background: var(--surface-soft); }
+.op-machine header { display: flex; align-items: center; justify-content: space-between; font-size: 16px; }
+.op-machine .op-icon { width: 36px; height: 36px; }
+@media (min-width: 700px) { .op-machine-list { grid-template-columns: 1fr 1fr; } }
+
+/* Onglets du poste : vue équipe + une presse. */
+.op-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
+.op-tabs button {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+}
+.op-tabs button small { font-size: 11px; font-weight: 700; color: var(--text-muted); }
+.op-tabs button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.op-tabs button[aria-pressed=true] small { color: inherit; opacity: .8; }
+:root[data-theme=dark] .op-tabs button[aria-pressed=true] { color: #062420; }
+.op-tab-dot { width: 8px; height: 8px; border-radius: 50%; background: #e0a020; }
+.op-status-text { white-space: pre-line; }
+
+/* Vue équipe : une heure, toutes les presses. */
+.op-team { display: grid; gap: 14px; }
+.op-slot-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+.op-slot-chips button {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  min-width: 62px;
+  padding: 7px 8px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface-soft);
+  color: var(--text);
+  font: inherit;
+  font-weight: 800;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.op-slot-chips button small { font-size: 10.5px; font-weight: 700; color: var(--text-muted); }
+.op-slot-chips button.full small { color: #1f9d6e; }
+.op-slot-chips button.part small { color: #b07800; }
+.op-slot-chips button[aria-pressed=true] { border: 2px solid var(--accent); background: var(--accent-soft); padding: 6px 7px; }
+.op-slot-chips button:disabled { opacity: .4; }
+.op-team-table { display: grid; gap: 6px; }
+.op-team-row { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(76px, 1fr) minmax(64px, .75fr) auto; gap: 8px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-inline-start: 4px solid var(--line); border-radius: 12px; background: var(--surface); }
+.op-team-row.done { border-inline-start-color: #1f9d6e; }
+.op-team-row.pending { border-inline-start-color: #e0a020; }
+.op-team-header { padding-block: 0; border: 0; background: transparent; font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: .3px; }
+.op-team-press { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; }
+.op-team-press strong { font-size: 16px; }
+.op-team-press small { font-size: 11px; color: var(--text-muted); font-weight: 650; }
+.op-team-row input {
+  width: 100%;
+  min-height: 48px;
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-soft);
+  color: var(--text);
+  font: inherit;
+  font-size: 19px;
+  font-weight: 800;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.op-team-row input::placeholder { color: var(--text-muted); font-weight: 600; }
+.op-team-row input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.op-team-stops { min-height: 48px; padding: 6px 10px; font-size: 12px; }
+.op-team-total { border-style: dashed; background: var(--surface-soft); font-weight: 800; }
+.op-team-total strong { display: block; text-align: center; font-size: 18px; }
+@media (max-width: 420px) {
+  .op-team-row { grid-template-columns: minmax(0, 1fr) 72px 58px; }
+  .op-team-row > :nth-child(4) { grid-column: 1 / -1; }
+  .op-team-header > :nth-child(4), .op-team-total > :nth-child(4) { display: none; }
+  .op-team-stops { width: 100%; min-height: 38px; }
+}
