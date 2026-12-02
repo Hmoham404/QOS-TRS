@@ -36,6 +36,11 @@ if (data.records.some(r => r.sorting_hours != null)) {
   definitions[2][2].push('sorting_hours');
   weldingPrerequisite.push('-- Appliquer aussi 14_sorting_hours.sql avant cette reprise.');
 }
+if (data.records.some(r => ['sorting_operators','sorting_good_qty','sorting_rejects','blocked_qty'].some(key => r[key] != null))) {
+  definitions[2][1] = definitions[2][1].map(r => ({...r, sorting_operators: r.sorting_operators ?? null, sorting_good_qty: r.sorting_good_qty ?? null, sorting_rejects: r.sorting_rejects ?? null, blocked_qty: r.blocked_qty ?? null}));
+  definitions[2][2].push('sorting_operators','sorting_good_qty','sorting_rejects','blocked_qty');
+  weldingPrerequisite.push('-- Appliquer aussi 20_sorting_blocked_quantities.sql avant cette reprise.');
+}
 if (data.records.some(r => r.operator_count != null || r.work_order != null)) {
   definitions[2][2].push('operator_count','labor_duration_hours','work_order');
   weldingPrerequisite.push('-- Appliquer aussi 13_labor_and_work_order.sql avant cette reprise.');

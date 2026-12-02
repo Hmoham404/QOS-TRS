@@ -27,7 +27,7 @@ export default function References({
   }, [editing?.id]);
   function open(item) {
     setError("");
-    setEditing(item || (tab === "presses" ? {
+    setEditing(withStandard(item) || (tab === "presses" ? {
       id: crypto.randomUUID(),
       name: "",
       active: true
@@ -37,10 +37,20 @@ export default function References({
       code: "",
       cavities: injection ? 8 : 1,
       mold_cycle_seconds: 30,
-      standard_seconds: 3.75,
+      standard_seconds: injection ? 3.75 : 30,
       ...(injection ? {} : { standard_operators: 1, trs_target: config.trs, dle_target: config.dle }),
       active: true
     }));
+  }
+  // Outside Injection: Temps standard = Temps de cycle (s / pièce) × Effectif standard.
+  function standardFor(item) {
+    const cycle = Number(item.mold_cycle_seconds), operators = Number(item.standard_operators);
+    return item.mold_cycle_seconds === "" || item.standard_operators === "" || !(cycle > 0) || !(operators > 0) ? null : Math.round(cycle * operators * 1e6) / 1e6;
+  }
+  function withStandard(item) {
+    if (!item || injection || tab !== "articles" || item.standard_operators == null) return item;
+    const standard = standardFor(item);
+    return standard == null ? item : { ...item, standard_seconds: standard };
   }
   async function save(e) {
     e.preventDefault();
@@ -54,7 +64,10 @@ export default function References({
       };
       if (!item.name) throw new Error("Le nom est obligatoire.");
       if (tab === "articles") {
-        if (!injection) item.cavities = 1;
+        if (!injection) {
+          item.cavities = 1;
+          item.standard_seconds = standardFor(item);
+        }
         item.code = item.code.trim();
         if (!item.code || !Number.isInteger(item.cavities) || item.cavities < 1 || !(item.mold_cycle_seconds > 0) || !(item.standard_seconds > 0)) throw new Error("Vérifiez le code, les empreintes et les temps.");
         if (!injection && (!(item.standard_operators > 0) || !(item.trs_target > 0 && item.trs_target <= 1) || !(item.dle_target > 0 && item.dle_target <= 1))) throw new Error('Vérifiez l’effectif standard et les objectifs.');
@@ -85,10 +98,10 @@ export default function References({
             })} placeholder={tab === "presses" ? translate("Ex. D320.1") : translate("Ex. Cover KIKO")} /></label>{tab === "articles" && <><label className="field"><span>{translate("Code moule / article")}</span><input required maxLength={80} value={editing.code} onChange={e => setEditing({
                 ...editing,
                 code: e.target.value
-              })} /></label><div className="form-grid two">{[...(injection ? [["cavities", translate("Nombre d’empreintes"), "1"]] : []), ["mold_cycle_seconds", translate("Cycle moule (s)"), "any"], ["standard_seconds", translate("Temps standard (s / pièce)"), "any"], ...(!injection ? [["standard_operators", translate("Effectif standard"), "any"]] : [])].map(([key, label, step]) => <label className="field" key={key}><span>{translate(label)}</span><input type="number" min={key === "cavities" ? 1 : .000001} step={step} required value={editing[key]} onChange={e => setEditing({
+              })} /></label><div className="form-grid two">{[...(injection ? [["cavities", translate("Nombre d’empreintes"), "1"]] : []), ["mold_cycle_seconds", translate("Cycle moule (s)"), "any"], ...(injection ? [["standard_seconds", translate("Temps standard (s / pièce)"), "any"]] : [["standard_operators", translate("Effectif standard"), "any"]])].map(([key, label, step]) => <label className="field" key={key}><span>{translate(label)}</span><input type="number" min={key === "cavities" ? 1 : .000001} step={step} required value={editing[key]} onChange={e => setEditing(withStandard({
                   ...editing,
                   [key]: e.target.value === "" ? "" : Number(e.target.value)
-                })} /></label>)}<div className="auto-field"><span>{translate("Cycle calculé / pièce")}</span><strong>{editing.cavities ? num(editing.mold_cycle_seconds / editing.cavities, 3) : "—"}{translate(" s")}</strong></div></div>{!injection && <div className="form-grid two">{[["trs_target", "Objectif OEE (%)"], ["dle_target", "Objectif DLE (%)"]].map(([key, label]) => <label className="field" key={key}><span>{translate(label)}</span><input type="number" min="0.01" max="100" step="any" required value={editing[key] === "" ? "" : Number((editing[key] * 100).toFixed(6))} onChange={e => setEditing({...editing, [key]: e.target.value === "" ? "" : Number(e.target.value) / 100})} /></label>)}</div>}<p className="field-help">{translate("Les changements de cycle s’appliquent aux futurs relevés. L’historique conserve ses valeurs.")}</p></>}<label className="checkbox-label"><input type="checkbox" checked={editing.active} onChange={e => setEditing({
+                }))} /></label>)}{injection ? <div className="auto-field"><span>{translate("Cycle calculé / pièce")}</span><strong>{editing.cavities ? num(editing.mold_cycle_seconds / editing.cavities, 3) : "—"}{translate(" s")}</strong></div> : <div className="auto-field"><span>{translate("Temps standard (s / pièce)")}</span><strong>{standardFor(editing) == null ? "—" : num(standardFor(editing), 3)}{translate(" s")}</strong><small>{translate("Temps de cycle × Effectif standard")}</small></div>}</div>{!injection && <div className="form-grid two">{[["trs_target", "Objectif OEE (%)"], ["dle_target", "Objectif DLE (%)"]].map(([key, label]) => <label className="field" key={key}><span>{translate(label)}</span><input type="number" min="0.01" max="100" step="any" required value={editing[key] === "" ? "" : Number((editing[key] * 100).toFixed(6))} onChange={e => setEditing({...editing, [key]: e.target.value === "" ? "" : Number(e.target.value) / 100})} /></label>)}</div>}<p className="field-help">{translate("Les changements de cycle s’appliquent aux futurs relevés. L’historique conserve ses valeurs.")}</p></>}<label className="checkbox-label"><input type="checkbox" checked={editing.active} onChange={e => setEditing({
               ...editing,
               active: e.target.checked
             })} />{translate("Disponible pour les nouvelles saisies")}</label><small>{translate("Décochez pour archiver cette référence sans supprimer l’historique.")}</small>{error && <p className="error" role="alert">{translate(error)}</p>}</div><div className="dialog-actions"><button type="button" className="btn" onClick={() => setEditing(null)} disabled={busy}>{translate("Annuler")}</button><button type="submit" className="btn primary" disabled={busy}><Save size={16} />{busy ? translate("Enregistrement…") : translate("Enregistrer")}</button></div></form>}</dialog></>;

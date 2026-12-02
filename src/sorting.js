@@ -13,6 +13,12 @@ export function isSortingOnly(row) {
     !(Number(row.operator_count) * Number(row.labor_duration_hours) > 0) && !row.timeline_complete;
 }
 
+// Optional sorting results (migration 20). They never change the sorting predicate.
+export const SORTING_FIELDS = ['sorting_operators', 'sorting_good_qty', 'sorting_rejects'];
+export function sortedQty(row) {
+  return row.sorting_good_qty == null || row.sorting_rejects == null ? null : Number(row.sorting_good_qty) + Number(row.sorting_rejects);
+}
+
 export function sortingRecord(row) {
   return {
     ...row,

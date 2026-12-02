@@ -104,3 +104,23 @@ test('La migration 18 est rejouable, garde l’historique et refuse un détail h
     await assert.rejects(db.query(`update public.production_records set hourly_log = '{"slot":0}'::jsonb where id = $1`, [id]));
   } finally { await db.close(); }
 });
+
+test('Début et fin du poste : durée, créneaux adaptés et temps d’ouverture', async () => {
+  const { shiftDuration, withShiftTime, shiftTimeError, hourSlots, shiftEndTime } = await import('../src/hourly.js');
+  assert.equal(shiftDuration('06:00', '14:00'), 480);
+  assert.equal(shiftDuration('22:00', '06:00'), 480);
+  assert.equal(shiftDuration('07:00', '07:00'), 0);
+  assert.equal(shiftEndTime('22:00', 480), '06:00');
+  const base = { shift: 'Matin', shift_duration_min: 480, opening_min: 450, pause_min: 20, meeting_min: 5, five_s_min: 5, operator_count: 2, labor_duration_hours: 8 };
+  const r = withShiftTime(base, '07:00', '17:30');
+  assert.equal(r.shift_start, '07:00');
+  assert.equal(r.shift_duration_min, 630);
+  assert.equal(r.opening_min, 600);
+  assert.equal(r.labor_duration_hours, 10.5);
+  const slots = hourSlots(r);
+  assert.equal(slots.length, 11);
+  assert.deepEqual(slots.at(-1), { slot: 10, start: '17:00', end: '17:30' });
+  assert.equal(shiftTimeError(base, '06:00', '06:20'), 'Le poste est plus court que les pauses, réunion et 5S.');
+  assert.equal(shiftTimeError(base, '', '14:00'), 'Renseignez le début et la fin du poste.');
+  assert.equal(shiftTimeError(base, '06:00', '14:00'), null);
+});

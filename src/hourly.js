@@ -2,7 +2,7 @@
 // the shift totals (quantities, rejects, losses) are always the sum of the hours.
 import { unplannedTypesFor, UNPLANNED_TYPES, extraLossDefaults } from './losses.js';
 import { defaultStart } from './analytics.js';
-import { readShiftTime } from './shift-time.js';
+import { readShiftTime, hasShiftBreakdown, shiftOpeningMinutes, DEFAULT_SHIFT_TIME, SHIFT_BREAK_FIELDS } from './shift-time.js';
 import { isSortingOnly } from './sorting.js';
 import { departmentConfig } from './departments.js';
 
@@ -28,7 +28,8 @@ export function hourSlots(record) {
   const duration = Number(record.shift_duration_min ?? record.opening_min) || 480;
   const count = Math.min(MAX_HOURS, Math.max(1, Math.ceil(duration / 60)));
   const start = minutesOf(record.shift_start || defaultStart(record.shift));
-  return Array.from({ length: count }, (_, slot) => ({ slot, start: clock(start + slot * 60), end: clock(start + (slot + 1) * 60) }));
+  // The last hour stops at the end of the shift (e.g. 06:00–14:30 ends with 14:00–14:30).
+  return Array.from({ length: count }, (_, slot) => ({ slot, start: clock(start + slot * 60), end: clock(start + Math.min((slot + 1) * 60, duration)) }));
 }
 
 /** Index of the hour running now, or null outside the shift (or on another day). */
@@ -38,6 +39,30 @@ export function currentSlot(record, now = new Date()) {
   const start = new Date(y, mo - 1, d, Math.floor(startMin / 60), startMin % 60);
   const slot = Math.floor((now - start) / 3600000);
   return slot >= 0 && slot < hourSlots(record).length ? slot : null;
+}
+
+/** Minutes from start to end, crossing midnight if needed (22:00 → 06:00 = 480). */
+export function shiftDuration(start, end) {
+  if (!/^\d{2}:\d{2}$/.test(start || '') || !/^\d{2}:\d{2}$/.test(end || '')) return 0;
+  return ((minutesOf(end) - minutesOf(start)) % 1440 + 1440) % 1440;
+}
+export const shiftEndTime = (start, durationMin) => clock(minutesOf(start) + Number(durationMin));
+
+/** Shift start/end chosen by the operator: slots, opening time and labour duration follow. */
+export function withShiftTime(record, start, end) {
+  const duration = shiftDuration(start, end);
+  if (!duration) return record;
+  const breaks = hasShiftBreakdown(record) ? {} : Object.fromEntries(SHIFT_BREAK_FIELDS.map(key => [key, DEFAULT_SHIFT_TIME[key]]));
+  const next = { ...record, ...breaks, shift_start: start, shift_duration_min: duration };
+  next.opening_min = shiftOpeningMinutes(next);
+  if (next.operator_count != null) next.labor_duration_hours = duration / 60;
+  return next;
+}
+export function shiftTimeError(record, start, end) {
+  const duration = shiftDuration(start, end);
+  if (!duration) return 'Renseignez le début et la fin du poste.';
+  if (!(withShiftTime(record, start, end).opening_min > 0)) return 'Le poste est plus court que les pauses, réunion et 5S.';
+  return null;
 }
 
 export const emptyHour = slot => ({ slot, good_qty: 0, startup_rejects: 0, production_rejects: 0, stops: {}, note: '' });

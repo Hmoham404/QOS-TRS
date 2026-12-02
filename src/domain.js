@@ -45,6 +45,11 @@ export function aggregate(rows) {
     labor: 0,
     sorting: 0,
     sortingCount: 0,
+    sortingOperators: 0,
+    sortingGood: 0,
+    sortingRejects: 0,
+    sortingQtyCount: 0,
+    blocked: 0,
     planned: 0,
     unplanned: 0,
     ...Object.fromEntries(UNPLANNED_TYPES.map(([key]) => [key, 0]))
@@ -53,6 +58,12 @@ export function aggregate(rows) {
     if (isSortingOnly(r)) {
       sum.sorting += Number(r.sorting_hours);
       sum.sortingCount++;
+      sum.sortingOperators += Number(r.sorting_operators) || 0;
+      if (r.sorting_good_qty != null) {
+        sum.sortingGood += Number(r.sorting_good_qty);
+        sum.sortingRejects += Number(r.sorting_rejects) || 0;
+        sum.sortingQtyCount++;
+      }
       continue;
     }
     const c = calculate(r);
@@ -65,6 +76,7 @@ export function aggregate(rows) {
     sum.goodIdeal += r.good_qty * r.cycle_seconds;
     sum.earned += c.earned;
     sum.labor += c.labor;
+    sum.blocked += Number(r.blocked_qty) || 0;
     if (r.sorting_hours != null) {
       sum.sorting += Number(r.sorting_hours);
       sum.sortingCount++;
@@ -85,6 +97,8 @@ export function aggregate(rows) {
 export function validateRecord(r) {
   const errors = [];
   if (r.sorting_hours != null && (!Number.isFinite(r.sorting_hours) || r.sorting_hours < 0 || r.sorting_hours > 1000000)) errors.push('Les heures de tri doivent être comprises entre 0 et 1 000 000.');
+  for (const [key, max] of [['sorting_operators', 100000], ['sorting_good_qty', 100000000], ['sorting_rejects', 100000000], ['blocked_qty', 100000000]])
+    if (r[key] != null && (!Number.isInteger(r[key]) || r[key] < 0 || r[key] > max)) { errors.push(key === 'blocked_qty' ? 'La quantité bloquée doit être un entier positif ou nul.' : 'Les quantités et l’effectif du tri doivent être des entiers positifs ou nuls.'); break; }
   if ((r.operator_count != null) !== (r.labor_duration_hours != null) ||
       (r.operator_count != null && (!Number.isInteger(r.operator_count) || r.operator_count < 0 || r.operator_count > 100000 || !Number.isFinite(r.labor_duration_hours) || r.labor_duration_hours < 0 || r.labor_duration_hours > 24)))
     errors.push('Renseignez un effectif MOD entier positif ou nul et une durée de travail entre 0 et 24 heures.');

@@ -45,6 +45,9 @@ test('Les sept références permettent une production et un tri indépendants du
   await references.selectOption(article.id);
   await page.getByLabel('Date du tri',{exact:true}).fill('2026-11-26');
   await page.getByLabel('Heures de tri',{exact:true}).fill('12.5');
+  await page.getByLabel('Nombre MOD',{exact:true}).fill('3');
+  await page.getByLabel('Quantité bonne après tri',{exact:true}).fill('950');
+  await page.getByLabel('Quantité rebut',{exact:true}).fill('50');
   await expect(page.locator('.entry-layout .error')).toHaveCount(0);
   await page.getByRole('button',{name:'Enregistrer le relevé',exact:true}).click();
   await expect(page.locator('tbody tr')).toHaveCount(2);
@@ -66,6 +69,8 @@ test('Les sept références permettent une production et un tri indépendants du
   expect(production.good_qty).toBe(500);
   expect(sorting.good_qty).toBe(0);
   expect(sorting.sorting_hours).toBe(15);
+  expect([sorting.sorting_operators,sorting.sorting_good_qty,sorting.sorting_rejects]).toEqual([3,950,50]);
+  expect([production.sorting_operators,production.sorting_good_qty,production.sorting_rejects]).toEqual([null,null,null]);
 
   const downloading=page.waitForEvent('download');
   await page.getByRole('button',{name:'Exporter Excel',exact:true}).click();

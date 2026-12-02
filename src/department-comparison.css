@@ -84,3 +84,7 @@
 .comparison-sorting{flex:1 0 180px;display:flex;justify-content:center;align-self:center;margin:0;padding-inline:30px}
 @media(max-width:1500px) and (min-width:1101px){.comparison-factory{flex:1 1 500px}.comparison-sorting{flex:1 0 180px}.comparison-filters{margin-inline-start:auto}}
 @media(max-width:1100px){.comparison-factory{flex:none}.comparison-sorting{flex:none;align-self:center;padding:12px 30px}.comparison-filters{align-self:flex-end}}
+
+/* Tri : même cadre que les départements. */
+.comparison-sorting-card .comparison-name h3{font-size:24px}
+.comparison-sorting-select{width:220px;appearance:auto}

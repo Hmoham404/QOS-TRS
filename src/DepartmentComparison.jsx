@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Filter } from 'lucide-react';
 import { DEPARTMENTS } from './DepartmentSwitcher.jsx';
 import { loadData } from './data.js';
 import { aggregate, formatNumber as num, percent, ratio, today } from './domain.js';
@@ -20,6 +20,7 @@ export default function DepartmentComparison() {
   const [trend, setTrend] = useState(null);
   const [machines, setMachines] = useState({});
   const [activities, setActivities] = useState({});
+  const [sortingDepartment, setSortingDepartment] = useState('');
   const selectDay = date => { setFrom(date); setTo(date); };
   const moveDay = days => selectDay(shiftDate(from === to && from ? from : today(), days));
   useEffect(() => {
@@ -39,6 +40,23 @@ export default function DepartmentComparison() {
   const factoryError = DEPARTMENTS.some(({ id }) => results[id]?.error);
   const factoryOffline = DEPARTMENTS.some(({ id }) => results[id]?.data?.offline);
   const factoryTotals = aggregate(DEPARTMENTS.flatMap(({ id }) => results[id]?.data?.records.filter(inPeriod) || []));
+  // Tri : cadre séparé, tous ateliers ou un atelier.
+  const sortingRows = DEPARTMENTS.filter(({ id }) => !sortingDepartment || id === sortingDepartment)
+    .flatMap(({ id }) => results[id]?.data?.records.filter(inPeriod) || []);
+  const sorting = aggregate(sortingRows);
+  const sortingName = DEPARTMENTS.find(item => item.id === sortingDepartment)?.name;
+  const sortingCard = <article className="comparison-card comparison-sorting-card" data-department={sortingDepartment || undefined} key="sorting">
+    <div className="comparison-card-header"><div className="comparison-heading-group"><div className="comparison-name"><span className="comparison-icon"><Filter size={20}/></span><div><h3>{t('Tri')}</h3><span className="comparison-scope">{sortingName ? t(sortingName) : t('Tous les ateliers')}</span></div></div><select className="comparison-machine-trigger comparison-sorting-select" aria-label={t('Atelier du tri')} value={sortingDepartment} onChange={e => setSortingDepartment(e.target.value)}><option value="">{t('Tous les ateliers')}</option>{DEPARTMENTS.map(({ id, name }) => <option key={id} value={id}>{t(name)}</option>)}</select></div><span className="comparison-count">{factoryReady ? `${num(sorting.sortingCount)} ${t('relevés')}` : ''}</span></div>
+    {!factoryReady && !factoryError ? <p className="comparison-state" role="status">{t('Chargement des données…')}</p> : <>
+      <div className="comparison-metrics">
+        <div className="comparison-metric comparison-time"><span>{t('Heures de tri')}</span><strong>{sorting.sortingCount ? num(sorting.sorting, 2) : '—'} <small>{t('h')}</small></strong></div>
+        <div className="comparison-metric comparison-time"><span>{t('Nombre MOD')}</span><strong>{sorting.sortingCount ? num(sorting.sortingOperators) : '—'}</strong></div>
+        <div className="comparison-metric comparison-time"><span>{t('Quantité conforme')}</span><strong>{sorting.sortingQtyCount ? num(sorting.sortingGood) : '—'}</strong></div>
+        <div className="comparison-metric comparison-time"><span>{t('Rebut après tri')}</span><strong>{sorting.sortingQtyCount ? num(sorting.sortingRejects) : '—'}</strong></div>
+      </div>
+      {!sorting.sortingCount && <p className="comparison-empty">{t('Aucun tri pour cette période.')}</p>}
+    </>}
+  </article>;
   const factoryMetrics = [
     ['OEE', percent(factoryTotals.trs)],
     ['DLE', percent(factoryTotals.dle)],
@@ -76,12 +94,12 @@ export default function DepartmentComparison() {
             <div className="comparison-metric" data-status={metricStatus(ratio(totals.rejects, totals.total), 'rejects', id)}><span>{t('% Rebut')}</span><strong>{percent(ratio(totals.rejects, totals.total))}</strong><div className="comparison-track"><i style={{width: `${Math.max(0, Math.min(100, (ratio(totals.rejects, totals.total) ?? 0) * 100))}%`}} /></div></div>
             <div className="comparison-metric comparison-time"><span>{t('Pièces conformes')}</span><strong>{num(totals.good)}</strong></div>
             <div className="comparison-metric comparison-time"><span>{t('Pièces rebutées')}</span><strong>{num(totals.rejects)}</strong></div>
-            <div className="comparison-metric comparison-time"><span>{t('Heures de tri')}</span><strong>{totals.sortingCount ? num(totals.sorting, 2) : '—'} <small>{t('h')}</small></strong></div>
+            <div className="comparison-metric comparison-time"><span>{t('Pièces bloquées')}</span><strong>{num(totals.blocked)}</strong></div>
           </div>
           {!rows.length && <p className="comparison-empty">{t('Aucun relevé pour cette période.')}</p>}
         </>}
       </article>;
-    })}</div>
+    })}{sortingCard}</div>
     {trend && <Suspense fallback={<div role="status">{t('Chargement des données…')}</div>}><ComparisonTrend {...trend} onClose={() => setTrend(null)} /></Suspense>}
   </section>;
 }

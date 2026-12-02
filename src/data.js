@@ -53,10 +53,17 @@ export async function saveRecord(record, department = 'injection') {
     const {departments}=await reader.ready(department);
     if (departments) r.department = department;
     else for (const key of ['department','standard_operators','trs_target','dle_target']) delete r[key];
+    const noSortingQty=['sorting_operators','sorting_good_qty','sorting_rejects','blocked_qty'].every(key=>r[key]==null);
+    if(noSortingQty&&!record.updated_at)for(const key of ['sorting_operators','sorting_good_qty','sorting_rejects','blocked_qty'])delete r[key];
     let query;
     if(record.updated_at) query=supabase.from('production_records').update(r).eq('id',r.id).eq('updated_at',record.updated_at);
     else query=supabase.from('production_records').insert(r);
     let {data,error}=await query.select();
+    if(error?.code==='PGRST204' && /sorting_operators|sorting_good_qty|sorting_rejects|blocked_qty/.test(error.message)) {
+      if(!noSortingQty)throw new Error('Exécutez supabase/20_sorting_blocked_quantities.sql dans SQL Editor pour enregistrer le MOD et les quantités du tri ou la quantité bloquée. Le brouillon est conservé.');
+      for(const key of ['sorting_operators','sorting_good_qty','sorting_rejects','blocked_qty'])delete r[key];
+      ({data,error}=await (record.updated_at?supabase.from('production_records').update(r).eq('id',r.id).eq('updated_at',record.updated_at):supabase.from('production_records').insert(r)).select());
+    }
     if(error?.code==='PGRST204' && /shift_start|stop_events|timeline_complete/.test(error.message)) {
       if(record.timeline_complete)throw new Error('Le journal nécessite la mise à jour Supabase : exécutez supabase/03_stop_journal.sql dans SQL Editor, puis réessayez. Votre saisie est conservée à l’écran.');
       delete r.shift_start;delete r.stop_events;delete r.timeline_complete;
