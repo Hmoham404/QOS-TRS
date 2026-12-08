@@ -2,12 +2,13 @@ import { t, getLocale, getLanguage } from './i18n.js';
 import { formatNumber as num, percent } from './domain.js';
 import { departmentConfig } from './departments.js';
 import { reportDle } from './production-report.js';
+import { qualityPrintHtml } from './quality-print.js';
 
 const escape = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const label = text => escape(t(text));
 const date = value => new Date(`${value}T12:00:00Z`).toLocaleDateString(getLocale(), {day:'2-digit',month:'long',year:'numeric',timeZone:'UTC'});
 
-export function reportPrintHtml({ report, period, mode, pointage, pointageInfo, offline = false }) {
+export function reportPrintHtml({ report, period, mode, pointage, pointageInfo, quality, offline = false }) {
 
   const totalHours = !report.invalid ? report.hours : null;
   const dle = reportDle(totalHours, pointage);
@@ -26,6 +27,7 @@ export function reportPrintHtml({ report, period, mode, pointage, pointageInfo, 
     ${pointageInfo ? `<p class="status">${label(pointageInfo.source === 'manual' ? 'Saisie manuelle pour cette période.' : 'Source RH · MOD Production')}${pointageInfo.source === 'rh' && !pointageInfo.complete ? ` · ${label('Pointage RH incomplet : DLE provisoire calculé avec les heures disponibles.')}` : ''}</p>` : ''}
     <section class="summary"><div><span>${label('Temps délivré')}</span><strong>${escape(hoursLabel)}</strong><small>${label('Somme (quantités conformes × Temps standard) ÷ 3 600')}</small></div><div><span>${label('Temps de pointage (h)')}</span><strong>${pointage.trim() ? escape(num(Number(pointage.replace(',','.')),2)) : '—'}</strong></div><div><span>DLE</span><strong>${escape(percent(dle))}</strong><small>${label('Temps délivré ÷ temps de pointage × 100')}</small></div></section>
     <table><caption>${label('Détail par article et temps standard historique')}</caption><colgroup><col style="width:36%"><col style="width:16%"><col style="width:14%"><col style="width:17%"><col style="width:17%"></colgroup><thead><tr><th>${label('Opération / article')}</th><th>${label('Quantité conforme')}</th><th>${label('Temps standard / pièce (s)')}</th><th>${label('Quantité × Temps standard (s)')}</th><th>${label('Temps délivré (h)')}</th></tr></thead><tbody>${rows || `<tr class="empty"><td colspan="5">${label('Aucun relevé pour cette période.')}</td></tr>`}</tbody><tfoot><tr><th colspan="4">${label('Total du temps délivré')}</th><td>${escape(hoursLabel)}</td></tr></tfoot></table>
+    ${qualityPrintHtml(quality)}
     <footer><p>${label('Les quantités conformes et les temps standard par pièce proviennent des relevés de la période. Un article avec plusieurs temps standard apparaît sur plusieurs lignes.')}</p>${!report.count ? `<p>${label('Choisissez une autre date ou élargissez la période pour consulter la production.')}</p>` : ''}</footer></body></html>`;
 }
 

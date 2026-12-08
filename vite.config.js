@@ -4,13 +4,16 @@ import tailwindcss from '@tailwindcss/vite';
 import { fileURLToPath } from 'node:url';
 import { pwaBuild } from './scripts/pwa-build.js';
 import rhPointageHandler from './api/rh-pointage.js';
+import qualityDefectsHandler from './api/quality-defects.js';
 const rhPointageApi = () => ({
   name: 'rh-pointage-api',
-  configureServer(server) { server.middlewares.use('/api/rh-pointage', rhPointageHandler); },
-  configurePreviewServer(server) { server.middlewares.use('/api/rh-pointage', rhPointageHandler); },
+  configureServer(server) { server.middlewares.use('/api/rh-pointage', rhPointageHandler); server.middlewares.use('/api/quality-defects', qualityDefectsHandler); },
+  configurePreviewServer(server) { server.middlewares.use('/api/rh-pointage', rhPointageHandler); server.middlewares.use('/api/quality-defects', qualityDefectsHandler); },
 });
 export default defineConfig(({mode}) => {
   const env=loadEnv(mode,process.cwd(),'VITE_');
+  const qualityEnv=loadEnv(mode,process.cwd(),'QUALITY_');
+  for (const name of ['QUALITY_SUPABASE_URL','QUALITY_SUPABASE_PUBLISHABLE_KEY']) if (qualityEnv[name] && !process.env[name]) process.env[name]=qualityEnv[name];
   const cloud=Boolean(env.VITE_SUPABASE_URL || env.VITE_SUPABASE_PUBLISHABLE_KEY || env.VITE_SUPABASE_ANON_KEY);
   return {
     plugins:[react(),tailwindcss(),pwaBuild(),rhPointageApi()],

@@ -1,3 +1,4 @@
+import { mockEmptyQuality } from './mock-quality.js';
 import { test, expect } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
 
@@ -7,6 +8,7 @@ test('Les contrôles du haut sont alignés et le rapport mensuel imprime toutes 
     return route.fulfill({json:{status:'empty',hours:null,from:query.get('from'),to:query.get('to'),coveredDates:[],missingDates:[],reviewCount:0}});
   });
   await page.addInitScript(() => { window.print = () => { window.__reportPrintCalled = true; }; });
+  await mockEmptyQuality(page);
   await page.goto('/');
   const trigger = page.getByRole('button',{name:'Rapport de production',exact:true});
   await expect(trigger).toBeVisible();

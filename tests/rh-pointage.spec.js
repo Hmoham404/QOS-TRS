@@ -1,3 +1,4 @@
+import { mockEmptyQuality } from './mock-quality.js';
 import { test, expect } from '@playwright/test';
 
 test('Le rapport calcule le DLE avec les heures RH disponibles, même incomplètes ou sans production',async({page})=>{
@@ -7,6 +8,7 @@ test('Le rapport calcule le DLE avec les heures RH disponibles, même incomplèt
     const daily=from===to;
     await route.fulfill({json:{status:daily?'ready':'partial',hours:daily?8:6,totalMinutes:daily?480:360,from,to,coveredDates:[from],missingDates:daily?[]:[to],reviewCount:daily?0:2,updatedAt:'2026-11-26T10:00:00Z'}});
   });
+  await mockEmptyQuality(page);
   await page.goto('/');
   await page.getByRole('button',{name:'Rapport de production',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'Rapport de production'});

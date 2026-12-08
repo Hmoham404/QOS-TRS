@@ -1,7 +1,9 @@
 import { test, expect } from '@playwright/test';
+import { mockEmptyQuality } from './mock-quality.js';
 
 test('Réunion : seuls les départements saisis sont visibles, les dates et la sortie rétablissent les cadres', async ({page}) => {
   await page.clock.setFixedTime(new Date('2026-10-08T12:00:00Z'));
+  await mockEmptyQuality(page);
   await page.goto('/');
   await page.locator('.brand').click();
   const injection = page.locator('.comparison-card[data-department="injection"]');

@@ -1,3 +1,4 @@
+import { mockEmptyQuality } from './mock-quality.js';
 import { test, expect } from '@playwright/test';
 
 test('Rapport : mois civil, pointage vide, DLE, isolation des périodes et fermeture au clavier', async ({ page }) => {
@@ -7,6 +8,7 @@ test('Rapport : mois civil, pointage vide, DLE, isolation des périodes et ferme
     const query=new URL(route.request().url()).searchParams;
     return route.fulfill({json:{status:'empty',hours:null,from:query.get('from'),to:query.get('to'),coveredDates:[],missingDates:[],reviewCount:0}});
   });
+  await mockEmptyQuality(page);
   await page.goto('/');
   const trigger = page.getByRole('button', {name:'Rapport de production',exact:true});
   await trigger.click();

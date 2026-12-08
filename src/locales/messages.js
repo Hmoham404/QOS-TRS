@@ -5,7 +5,9 @@ import shiftTimeMessages from './shift-time-messages.js';
 import methodMessages from './method-messages.js';
 import laborMessages from './labor-messages.js';
 import operatorMessages from './operator-messages.js';
+import qualityMessages from './quality-messages.js';
 export default {
+  ...qualityMessages,
   'OEE et DLE pondérés · Cliquez pour voir le calcul': {en:'Weighted OEE and DLE · Click to view calculation',ar:'OEE وDLE موزونان · انقر لعرض الحساب',it:'OEE e DLE ponderati · Clicca per vedere il calcolo',zh:'加权OEE和DLE · 点击查看计算'},
   'Contribution des départements': {en:'Department contributions',ar:'مساهمة الأقسام',it:'Contributi dei reparti',zh:'部门贡献'},
   'Poids dans le calcul': {en:'Weight in calculation',ar:'الوزن في الحساب',it:'Peso nel calcolo',zh:'计算权重'},

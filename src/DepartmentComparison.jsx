@@ -10,6 +10,7 @@ import { metricStatus } from './metric-status.js';
 import { COMPARISON_GROUPS, comparisonData } from './comparison-groups.js';
 import ComparisonScope from './ComparisonScope.jsx';
 import { factorySummary } from './factory-summary.js';
+import QualityOverview from './QualityOverview.jsx';
 import './department-comparison.css';
 const MetricDetails = lazy(() => import('./MetricDetails.jsx'));
 const ComparisonTrend = lazy(() => import('./ComparisonTrend.jsx'));
@@ -70,6 +71,7 @@ export default function DepartmentComparison({ meeting = false }) {
   ];
   return <section className="department-comparison" aria-label={t('Comparaison des départements')}>
     <div className="comparison-intro"><div className="comparison-factory"><dl className="comparison-factory-metrics" aria-label={t('Indicateurs globaux de l’usine')} aria-busy={!factoryReady && !factoryError}>{factoryMetrics.slice(0, 3).map(([label, value], index) => <div key={label}><dt>{t(label)}</dt><dd><button type="button" disabled={!factoryReady} aria-label={`${t(label)} · ${t('Tous les ateliers')} · ${t('Données du calcul')}`} onClick={() => openFactoryMetric(['trs','dle','rejects'][index], label)}>{factoryReady ? value : '—'}</button></dd></div>)}</dl>{!factoryReady && <p role={factoryError ? 'alert' : 'status'}>{t(factoryError ? 'Données indisponibles' : 'Chargement des données…')}</p>}{factoryReady && factoryOffline && <p>{t('Copie hors connexion')}</p>}</div><dl className="comparison-sorting"><div><dt>{t(factoryMetrics[3][0])}</dt><dd>{factoryReady ? factoryMetrics[3][1] : "—"}</dd></div></dl><div className="comparison-filters"><div className="comparison-period"><span className="comparison-filter-label">{t('Période')}</span><div className="comparison-mode" role="group" aria-label={t('Période')}><button type="button" aria-pressed={dateMode === 'day'} onClick={() => { setDateMode('day'); selectDay(from || today()); }}>{t('Jour')}</button><button type="button" aria-pressed={dateMode === 'period'} onClick={() => setDateMode('period')}>{t('Période')}</button></div></div>{dateMode === 'day' ? <div className="comparison-day"><button type="button" aria-label={t('Jour précédent')} onClick={() => moveDay(-1)}><ChevronLeft size={18}/></button><label>{t('Date analysée')}<input type="date" aria-label={t('Date analysée')} value={from} onChange={e => { if (e.target.value) selectDay(e.target.value); }} /></label><button type="button" aria-label={t('Jour suivant')} onClick={() => moveDay(1)}><ChevronRight size={18}/></button></div> : <><label>{t('Du')}<input type="date" aria-label={t('Date de début')} value={from} max={to || undefined} onChange={e => setFrom(e.target.value)} /></label><label>{t('au')}<input type="date" aria-label={t('Date de fin')} value={to} min={from || undefined} onChange={e => setTo(e.target.value)} /></label></>}</div></div>
+    <QualityOverview from={from} to={to}/>
     <div className="comparison-list">{COMPARISON_GROUPS.map(group => {
       const {id, name} = group;
       const Icon = DEPARTMENTS.find(department => department.id === id).icon;
