@@ -1,0 +1,31 @@
+import { test, expect } from '@playwright/test';
+
+test('Réunion : seuls les départements saisis sont visibles, les dates et la sortie rétablissent les cadres', async ({page}) => {
+  await page.clock.setFixedTime(new Date('2026-10-08T12:00:00Z'));
+  await page.goto('/');
+  await page.locator('.brand').click();
+  const injection = page.locator('.comparison-card[data-department="injection"]');
+  const metallization = page.locator('.comparison-card[data-department="metallization"]');
+  const assembly = page.locator('.comparison-card[data-department="assembly"]');
+  await expect(injection.locator('.comparison-count')).toHaveText('9 relevés');
+  await expect(metallization.locator('.comparison-count')).toHaveText('0 relevés');
+  await expect(assembly.locator('.comparison-count')).toHaveText('0 relevés');
+  await expect(page.getByText('OEE et DLE pondérés · Cliquez pour voir le calcul',{exact:true})).toHaveCount(0);
+  const totals = await page.locator('.comparison-factory-metrics dd').allTextContents();
+  await page.getByRole('button',{name:'Mode réunion',exact:true}).click();
+  await expect(injection).toBeVisible();
+  await expect(metallization).toHaveCount(0);
+  await expect(assembly).toHaveCount(0);
+  await expect(page.locator('.comparison-sorting-card')).toHaveCount(0);
+  await expect(page.locator('.comparison-factory-metrics dd')).toHaveText(totals);
+  await page.getByLabel('Date analysée').fill('2026-10-09');
+  await expect(page.locator('.comparison-card')).toHaveCount(0);
+  await expect(page.getByText('Aucun relevé pour cette période.',{exact:true})).toBeVisible();
+  await page.getByLabel('Date analysée').fill('2026-10-08');
+  await expect(injection).toBeVisible();
+  await page.screenshot({path:'.runtime/meeting-departments.png',fullPage:true});
+  await page.keyboard.press('Escape');
+  await expect(metallization).toBeVisible();
+  await expect(assembly).toBeVisible();
+  await expect(page.locator('.comparison-sorting-card')).toBeVisible();
+});

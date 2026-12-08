@@ -1,0 +1,30 @@
+import { test, expect } from '@playwright/test';
+
+test('OEE : semaine vers jours, calcul et relevés, puis sélection directe d’un jour', async ({page}) => {
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.clock.setFixedTime(new Date('2026-10-08T12:00:00Z'));
+  await page.goto('/');
+  await page.locator('.brand').click();
+  await page.getByRole('button', {name:'OEE · Injection · Voir la courbe', exact:true}).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.locator('[data-point-key="week-2026-10-05"]').first().click();
+  const detail = dialog.locator('.trend-detail');
+  await expect(detail).toHaveAttribute('data-period','week-2026-10-05');
+  await expect(detail.locator('.trend-days button')).toHaveCount(7);
+  await expect(detail.locator('[data-day="2026-10-09"]')).toBeDisabled();
+  await detail.locator('[data-day="2026-10-06"]').click();
+  await expect(detail).toHaveAttribute('data-period','day-2026-10-06');
+  await expect(detail.locator('table')).toHaveCount(0);
+  await expect(detail.locator('.trend-formula')).toContainText('Temps théorique des conformes (s)');
+  await dialog.locator('[data-point-key="day-2026-10-08"]').first().focus();
+  await page.keyboard.press('Enter');
+  await expect(detail).toHaveAttribute('data-period','day-2026-10-08');
+  await expect(detail.locator('.trend-days')).toHaveCount(0);
+  await page.setViewportSize({width:390,height:844});
+  expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await detail.screenshot({path:'.runtime/trend-detail-mobile.png'});
+  await page.setViewportSize({width:1440,height:1100});
+  await detail.screenshot({path:'.runtime/trend-detail-desktop.png'});
+  expect(errors).toEqual([]);
+});

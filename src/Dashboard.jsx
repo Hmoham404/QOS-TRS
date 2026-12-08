@@ -9,6 +9,7 @@ import { Activity, Clock3, Gauge, ShieldCheck, ArrowUpRight, Factory, Download, 
 import { LabelList, ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine, BarChart, Bar, Cell, Legend } from "recharts";
 import { aggregate, calculate, percent, formatNumber as num, dateLabel, SHIFTS } from "./domain";
 import { Empty, Badge } from "./ui.jsx";
+import MetricDetails from './MetricDetails.jsx';
 import AnalyticsPanels from "./AnalyticsPanels";
 const series = {
   trs: {
@@ -64,6 +65,7 @@ export default function Dashboard({
   if (data.department !== 'injection') target = targetForRows(rows, 'trs', target);
   const dleTarget = targetForRows(rows, 'dle', departmentConfig(data.department).dle);
   const [metric, setMetric] = useState("trs");
+  const [calculation, setCalculation] = useState(null);
   const chartTarget = metric === "trs" ? target : metric === "dle" ? dleTarget : null;
   const UNPLANNED_TYPES = unplannedTypesFor(data.department);
   const locale = getLocale();
@@ -95,9 +97,10 @@ export default function Dashboard({
   const totalStops = downtime.reduce((a, b) => a + b.value, 0);
   const cards = [["availability", translate("Disponibilité"), translate("Du temps requis"), Clock3], ["performance", translate("Performance"), translate("À la cadence théorique"), Gauge], ["quality", translate("Qualité"), translate("Pièces conformes"), ShieldCheck]];
   return <>
+    {calculation && <MetricDetails rows={rows} metric={calculation} label={series[calculation].label} department={departmentConfig(data.department).name} presses={data.presses} articles={data.articles} onClose={() => setCalculation(null)}/>}
     <div className="kpi-grid"><section className="kpi hero-kpi"><div className="kpi-label"><span><Activity size={18} />{translate("OEE GLOBAL")}</span><span className="tiny-chip">{translate("ATELIER")}</span></div><div className="hero-number">{s.trs == null ? "—" : num(s.trs * 100, 1)}<span>{s.trs == null ? "" : "%"}</span></div><div className="hero-bottom"><span><Target size={15} />{translate("Objectif ")}{num(target * 100)} %</span><span>{s.trs == null ? translate("Sans production") : `${s.trs >= target ? "+" : ""}${num((s.trs - target) * 100, 1)} pts`}</span></div><div className="kpi-track"><span style={{
             width: Math.max(0, Math.min((s.trs || 0) * 100, 100)) + "%"
-          }} /></div><span className="orb orb-one" /><span className="orb orb-two" /></section>{cards.map(([key, label, sub, Icon]) => <section className={`kpi metric-${key}`} key={key}><div className="kpi-label"><span>{translate(label)}</span><span className="metric-icon"><Icon size={20} /></span></div><div className="kpi-number">{s[key] == null ? "—" : num(s[key] * 100, 1)}<span>{s[key] == null ? "" : "%"}</span></div><div className="kpi-detail"><span className="metric-dot" />{sub}</div><div className="kpi-track"><span style={{
+          }} /></div><span className="orb orb-one" /><span className="orb orb-two" /></section>{cards.map(([key, label, sub, Icon]) => <section className={`kpi metric-${key}`} key={key} role="button" tabIndex={0} aria-label={label} onClick={() => setCalculation(key)} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setCalculation(key); } }}><div className="kpi-label"><span>{translate(label)}</span><span className="metric-icon"><Icon size={20} /></span></div><div className="kpi-number">{s[key] == null ? "—" : num(s[key] * 100, 1)}<span>{s[key] == null ? "" : "%"}</span></div><div className="kpi-detail"><span className="metric-dot" />{sub}</div><div className="kpi-track"><span style={{
             width: Math.min((s[key] || 0) * 100, 100) + "%"
           }} /></div></section>)}</div>
     <div className="production-strip"><div><span className="strip-icon"><Layers3 size={19} /></span><span>{translate("Pièces conformes")}<strong>{num(s.good)} <small>{translate("pcs")}</small></strong></span></div><div><span>{translate("Rebuts")}<strong>{num(s.rejects)} <small>{translate("pcs")}</small></strong></span></div><div><span>{translate("Temps machine")}<strong>{num(s.runtime / 60, 1)} <small>{translate("h")}</small></strong></span></div><div><span>{translate("Rendement main-d’œuvre")}<strong>{percent(s.dle)} <small>{translate("DLE")}</small></strong></span></div><div className="strip-records"><span>{rows.length}{translate(" relevés")}<span className="strip-sub">{presses.length}{translate(" presses renseignées / ")}{data.presses.length}</span></span></div></div>

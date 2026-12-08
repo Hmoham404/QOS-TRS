@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test('Le rapport importe les heures MOD RH, isole les périodes et attend les pointages incomplets',async({page})=>{
+test('Le rapport calcule le DLE avec les heures RH disponibles, même incomplètes ou sans production',async({page})=>{
   await page.route('**/api/rh-pointage?**',async route=>{
     const query=new URL(route.request().url()).searchParams;
     const from=query.get('from'),to=query.get('to');
@@ -24,7 +24,7 @@ test('Le rapport importe les heures MOD RH, isole les périodes et attend les po
   await expect(dialog.getByTestId('report-dle')).toHaveText(automaticDle);
   await dialog.getByRole('button',{name:'Semaine',exact:true}).click();
   await expect(pointage).toHaveValue('6');
-  await expect(dialog.getByTestId('report-dle')).toHaveText('—');
+  await expect(dialog.getByTestId('report-dle')).not.toHaveText('—');
   await expect(dialog.locator('#pr-pointage-help')).toContainText('incomplet');
   await expect(dialog.locator('#pr-pointage-help')).toContainText('2 pointage(s)');
   await page.screenshot({path:'.runtime/rh-pointage-partial.png'});
@@ -38,4 +38,10 @@ test('Le rapport importe les heures MOD RH, isole les périodes et attend les po
   await expect(dialog.locator('#pr-pointage-help')).toContainText('indisponible');
   await pointage.fill('8');
   await expect(dialog.getByTestId('report-dle')).toHaveText(automaticDle);
+  await dialog.getByLabel('Date du rapport').fill('2026-12-07');
+  await pointage.fill('1.3');
+  await expect(dialog.getByTestId('delivered-time')).toHaveText('0,00 h');
+  await expect(dialog.getByTestId('report-dle')).toHaveText('0,0 %');
+  await pointage.fill('0');
+  await expect(dialog.getByTestId('report-dle')).toHaveText('—');
 });

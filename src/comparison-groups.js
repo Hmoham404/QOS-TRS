@@ -42,15 +42,16 @@ export function comparisonData(group, results, activityId = '') {
   const sources = activity ? [activity.source] : group.sources;
   const pending = sources.some(id => !results[id]);
   const error = sources.map(id => results[id]?.error).filter(Boolean).join(' · ');
-  const presses = [], records = [];
+  const presses = [], records = [], articles = [];
   for (const source of sources) {
     const data = results[source]?.data;
     if (!data) continue;
+    articles.push(...(data.articles || []).map(article => ({ ...article, department: source })));
     const sourcePresses = data.presses.filter(press => !activity || source !== 'metallization' || metallizationActivity(press) === activity.id);
     const pressIds = new Set(sourcePresses.map(press => press.id));
     // Namespace IDs only in this read-only view, so machine filters cannot collide.
     presses.push(...sourcePresses.map(press => ({ ...press, id: `${source}:${press.id}` })));
     records.push(...data.records.filter(row => !activity || source !== 'metallization' || pressIds.has(row.press_id)).map(row => ({ ...row, department: source, press_id: `${source}:${row.press_id}` })));
   }
-  return { pending, error, data: { presses, records, offline: sources.some(id => results[id]?.data?.offline) } };
+  return { pending, error, data: { presses, records, articles, offline: sources.some(id => results[id]?.data?.offline) } };
 }
