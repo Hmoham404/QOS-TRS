@@ -8,7 +8,7 @@ Le **Rapport de production** affiche aussi le Pareto des défauts du site `https
 
 La route qualité fonctionne en développement, en preview et comme fonction Vercel. Les variables serveur facultatives `QUALITY_SUPABASE_URL` et `QUALITY_SUPABASE_PUBLISHABLE_KEY` remplacent la connexion publique publiée par le site qualité. Elles ne doivent pas être préfixées `VITE_`. Aucun changement SQL ni écriture dans la base qualité n’est nécessaire. Les données de Pareto ne sont pas conservées dans le cache hors connexion.
 
-Le bandeau usine calcule l’OEE à partir de la somme des temps théoriques des pièces conformes divisée par la somme des temps requis, et le DLE à partir des heures gagnées divisées par les heures MOD travaillées. Les cycles et standards historiques de chaque opération sont conservés. Il ne calcule pas la moyenne simple des pourcentages des départements. Un clic sur OEE, DLE ou % Rebut ouvre les totaux, les contributions et les poids des cinq départements, puis les saisies de la période. Les filtres d’activité et d’équipement des cadres ne réduisent pas le périmètre usine ; les dates du bandeau s’appliquent à tous les départements. Le tri seul est exclu de l’OEE/DLE. Le rebut représente les opérations traitées, pas les produits finis uniques.
+Le bandeau usine calcule l’OEE par pondération des quantités conformes : somme (OEE du département × quantité conforme du département) divisée par la somme des quantités conformes. Seuls les départements dont l’OEE est calculable participent à cette pondération ; sans quantité conforme éligible, le taux est non calculable. Le DLE utilise les heures gagnées divisées par les heures MOD travaillées. Les cycles et standards historiques de chaque opération sont conservés. Un clic sur OEE, DLE ou % Rebut ouvre les totaux, les contributions et les poids des cinq départements, puis les saisies de la période. Les filtres d’activité et d’équipement des cadres ne réduisent pas le périmètre usine ; les dates du bandeau s’appliquent à tous les départements. Le tri seul est exclu de l’OEE/DLE. Le rebut représente les opérations traitées, pas les produits finis uniques.
 
 Les heures MOD proviennent de l’effectif réel multiplié par sa durée de travail ; les anciens relevés utilisent leurs heures enregistrées. Les heures d’une personne travaillant sur plusieurs activités doivent être réparties dans la saisie. Les relevés ne contiennent pas l’identité des opérateurs : le bandeau ne peut pas détecter automatiquement leurs heures répétées entre activités.
 
@@ -61,6 +61,10 @@ Le numéro OF est facultatif, conservé dans les brouillons, sauvegardes, export
 En mode Supabase, appliquer **`supabase/13_labor_and_work_order.sql` après les migrations 01 à 12**. Cette migration ajoute les trois champs et calcule les heures côté serveur sans réécrire l’historique. Le script `UPDATE_SQL_EDITOR.sql` s’arrête à la migration 12 ; exécuter ensuite la 13. En mode local, la modification est disponible directement.
 
 ## Heures de tri et blocs qualité
+
+Dans **Tri uniquement** et dans **/operateur → Tri**, les nouvelles saisies détaillent l’équipe par groupes : nombre d’opérateurs × durée par opérateur. Ajouter un groupe permet de saisir des durées différentes ; par exemple **3 × 5 h + 1 × 6 h = 21 h**, avec **4 MOD**. Les heures et l’effectif sont calculés automatiquement. Les groupes sont conservés dans les brouillons, les relevés et les sauvegardes JSON/SQL ; le cadre Tri affiche leurs totaux et un détail déroulant. Les anciens relevés conservent leurs totaux manuels, avec une action pour les détailler par groupe.
+
+Pour Supabase, appliquer **`supabase/21_sorting_labor.sql` après les migrations 01 à 20** avant d’enregistrer des groupes. Cette migration ajoute le détail sans modifier l’historique et contrôle sa cohérence avec les totaux. Les exports CSV/Excel continuent d’afficher les totaux des heures et du MOD.
 
 Le formulaire propose **Activité → Tri uniquement**. Ce mode enregistre la date,
 le poste, l’équipement, la référence, les heures de tri cumulées de tous les
@@ -301,6 +305,8 @@ Avec plusieurs cycles différents, multiplier les trois taux agrégés ne donne 
 Sur le classeur original : **219 520 pièces conformes**, **1 250 rebuts**, **311,5 heures machine**, **OEE de 80,7 %**. Les performances supérieures à 100 % sont conservées et signalées. L’objectif initial de 85 % est une proposition configurable, absent du fichier d’origine.
 
 ## Vérifications
+
+Dans l’historique, les relevés portant le badge bleu **Par heure** proposent deux boutons ronds **Production** et **Rebut**. Ils ouvrent les courbes horaires du relevé choisi. La production conforme est comparée au planning du poste, réparti proportionnellement sur les créneaux (y compris un dernier créneau incomplet) : rouge sous le planning, vert lorsqu’il est atteint ou dépassé. Sans planning renseigné, les points restent neutres. Le rebut horaire inclut démarrage et production et se rapporte à la quantité totale de l’heure ; son seuil réglable démarre à **7 %** et est mémorisé par atelier sur cet appareil. À la limite ou en dessous, le point est vert ; au-dessus, il est rouge. Les heures non saisies restent vides ; une heure sans production n’a pas de taux de rebut. Aucune migration SQL n’est nécessaire pour ces courbes.
 
 ```powershell
 npm test

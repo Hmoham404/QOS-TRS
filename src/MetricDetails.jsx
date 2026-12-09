@@ -18,6 +18,15 @@ const inputFields = {
 export default function MetricDetails({ rows, metric, label, department, presses = [], articles = [], factory, onClose, onTrend }) {
   const dialog = useRef(null);
   const detail = metricBreakdown(rows, metric, { start: '', end: '9999-12-31' });
+  if (factory && metric === 'trs') {
+    Object.assign(detail, {
+      numerator: factory.oeeWeightedSum,
+      denominator: factory.oeeQuantity,
+      numeratorLabel: 'Somme (OEE département × quantité conforme)',
+      denominatorLabel: 'Pièces conformes',
+      value: factory.totals.trs,
+    });
+  }
   useEffect(() => {
     const previous = document.activeElement;
     dialog.current?.showModal();
@@ -27,15 +36,15 @@ export default function MetricDetails({ rows, metric, label, department, presses
     <div className="comparison-dialog-header"><div><span className="comparison-index">{department}</span><h2 id="metric-detail-title">{t(label)} · {t('Données du calcul')}</h2></div><button type="button" className="comparison-close" aria-label={t('Fermer')} onClick={() => dialog.current?.close()}><X size={20}/></button></div>
     <div className="trend-formula"><span>{t(detail.numeratorLabel)}<b>{num(detail.numerator, 3)}</b></span><span>÷</span><span>{t(detail.denominatorLabel)}<b>{num(detail.denominator, 3)}</b></span><span>× 100 = <b data-testid="metric-detail-value">{percent(detail.value)}</b></span></div>
     {factory && <>
-      <p className="comparison-chart-note">{t(metric === 'dle' ? 'DLE usine = total des heures gagnées ÷ total des heures MOD travaillées × 100. Chaque opération conserve son standard de main-d’œuvre.' : metric === 'trs' ? 'OEE usine = total des temps théoriques des conformes ÷ total des temps requis × 100. Chaque opération conserve son cycle.' : 'Rebut des opérations : pièces rebutées ÷ quantité totale traitée × 100. Un produit peut être compté à plusieurs opérations ; ce taux ne mesure pas le rebut des produits finis.')}</p>
+      <p className="comparison-chart-note">{t(metric === 'dle' ? 'DLE usine = total des heures gagnées ÷ total des heures MOD travaillées × 100. Chaque opération conserve son standard de main-d’œuvre.' : metric === 'trs' ? 'OEE usine = somme (OEE département × quantité conforme) ÷ somme des quantités conformes.' : 'Rebut des opérations : pièces rebutées ÷ quantité totale traitée × 100. Un produit peut être compté à plusieurs opérations ; ce taux ne mesure pas le rebut des produits finis.')}</p>
       {metric === 'dle' && <p className="comparison-chart-note">{t('Répartissez les heures des opérateurs entre leurs activités : les mêmes heures ne doivent être saisies qu’une seule fois. Les relevés historiques sans effectif utilisent leurs heures MOD enregistrées.')}</p>}
       <div className="factory-contributions" aria-label={t('Contribution des départements')}>{factory.departments.map(item => {
         const s = item.totals;
         const weight = metric === 'trs' ? item.oeeWeight : metric === 'dle' ? item.dleWeight : item.rejectsWeight;
-        const numerator = metric === 'trs' ? s.goodIdeal / 3600 : metric === 'dle' ? s.earned : s.rejects;
-        const denominator = metric === 'trs' ? s.required / 60 : metric === 'dle' ? s.labor : s.total;
-        const rate = ratio(numerator, denominator);
-        return <article className="metric-source" data-source-department={item.id} key={item.id}><header><strong>{t(departmentConfig(item.id).name)}</strong></header><dl><div><dt>{t(metric === 'rejects' ? 'Pièces rebutées' : metric === 'trs' ? 'Temps théorique conforme (h)' : 'Heures gammes')}</dt><dd>{num(numerator, 3)}</dd></div><div><dt>{t(metric === 'rejects' ? 'Quantité totale' : metric === 'trs' ? 'Temps requis (h)' : 'Heures MOD travaillées')}</dt><dd>{num(denominator, 3)}</dd></div><div><dt>{t('Poids dans le calcul')}</dt><dd data-weight={weight ?? ''}>{percent(weight)}</dd></div></dl><p className="metric-source-result">{t(label)} : {percent(rate)}</p></article>;
+        const numerator = metric === 'trs' ? (s.trs == null ? null : s.trs * s.good) : metric === 'dle' ? s.earned : s.rejects;
+        const denominator = metric === 'trs' ? s.good : metric === 'dle' ? s.labor : s.total;
+        const rate = metric === 'trs' ? s.trs : ratio(numerator, denominator);
+        return <article className="metric-source" data-source-department={item.id} key={item.id}><header><strong>{t(departmentConfig(item.id).name)}</strong></header><dl><div><dt>{t(metric === 'rejects' ? 'Pièces rebutées' : metric === 'trs' ? 'OEE × quantité conforme' : 'Heures gammes')}</dt><dd>{num(numerator, 3)}</dd></div><div><dt>{t(metric === 'rejects' ? 'Quantité totale' : metric === 'trs' ? 'Pièces conformes' : 'Heures MOD travaillées')}</dt><dd>{num(denominator, 3)}</dd></div><div><dt>{t('Poids dans le calcul')}</dt><dd data-weight={weight ?? ''}>{percent(weight)}</dd></div></dl><p className="metric-source-result">{t(label)} : {percent(rate)}</p></article>;
       })}</div>
     </>}
     {metric === 'performance' && <p className="comparison-chart-note">{t('Performance = somme (quantité totale × cycle par pièce) ÷ somme ((ouverture − arrêts planifiés) × 60) × 100.')}</p>}

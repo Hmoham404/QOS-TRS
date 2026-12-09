@@ -1,0 +1,10 @@
+.sorting-labor { border: 0; padding: 0; margin: 0 0 20px; min-width: 0; }
+.sorting-labor legend { font-weight: 700; margin-bottom: 14px; }
+.sorting-labor-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto auto; align-items: end; gap: 12px; margin-bottom: 12px; }
+.sorting-labor-row input { width: 100%; min-width: 0; }
+.sorting-labor-subtotal { align-self: center; font-weight: 700; white-space: nowrap; }
+.sorting-labor-total { display: flex; flex-wrap: wrap; gap: 32px; margin-top: 16px; padding: 14px; border: 1px solid var(--border, #dce5eb); border-radius: 10px; }
+.sorting-labor-total span { display: grid; gap: 5px; }
+.sorting-labor-total strong { font-size: 1.25rem; }
+@media (max-width: 560px) { .sorting-labor-row { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; } .sorting-labor-row .op-icon { justify-self: end; } }
+@media (max-width: 560px) { .op-sorting > .op-row { grid-template-columns: minmax(0,1fr); } }

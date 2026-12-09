@@ -1,0 +1,21 @@
+.history-date-content { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.history-hourly-trends { display:flex; gap:8px; flex-shrink:0; }
+.history-trend-button { border:0; background:none; color:var(--text-secondary); display:grid; justify-items:center; gap:4px; padding:4px; font:inherit; cursor:pointer; }
+.history-trend-button > span { display:grid; place-items:center; width:34px; height:34px; border:1px solid var(--line); border-radius:50%; background:var(--surface-soft); color:var(--accent); transition:background .15s,transform .15s; }
+.history-trend-button:hover > span { transform:translateY(-2px); background:var(--surface); }
+.history-trend-button small { font-size:9px; margin:0; }
+.history-trend-button:focus-visible { outline:2px solid var(--accent); border-radius:8px; outline-offset:2px; }
+.hourly-evolution-chart { height:340px; margin-top:18px; min-width:0; }
+.hourly-evolution-controls { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:18px; margin-top:20px; }
+.hourly-evolution-controls .field { width:170px; }
+.hourly-evolution-legend { display:flex; flex-wrap:wrap; gap:16px; font-size:12px; }
+.hourly-evolution-legend span { display:flex; align-items:center; gap:7px; }
+.hourly-evolution-legend i { width:9px; height:9px; border-radius:50%; }
+.hourly-evolution-legend .plan-key { width:22px; height:0; border-top:2px dashed #64748b; border-radius:0; }
+.hourly-evolution-points { margin-top:20px; font-size:12px; }
+.hourly-evolution-points summary { cursor:pointer; font-weight:700; }
+.hourly-evolution-points ol { list-style:none; padding:0; }
+.hourly-evolution-points li { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; padding:12px 0; border-bottom:1px solid var(--line); }
+.hourly-evolution-points li[data-status=bad] strong { color:#dc2626; }
+.hourly-evolution-points li[data-status=good] strong { color:#15803d; }
+@media(max-width:760px) { .history-date-content { width:100%; flex-wrap:wrap; gap:10px; } .hourly-evolution-chart { height:280px; } .hourly-evolution-points li { grid-template-columns:repeat(2,minmax(0,1fr)); } }

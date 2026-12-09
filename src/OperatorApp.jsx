@@ -22,6 +22,7 @@ import {
   shiftDuration, shiftEndTime, shiftTimeError, withShiftTime,
 } from './hourly.js';
 import './operator.css';
+import SortingLabor from './SortingLabor.jsx';
 
 const storageKey = 'qos-operator-v1:' + encodeURIComponent(dataScope);
 const isNetworkError = error => !navigator.onLine || /Failed to fetch|fetch failed|NetworkError|Load failed|Hors connexion|injoignable/i.test(error?.message || '');
@@ -591,7 +592,7 @@ function Shift({ session, setSession, onLeave }) {
 }
 
 const SORTING_KEYS = ['sorting_hours', 'sorting_operators', 'sorting_good_qty', 'sorting_rejects'];
-const sortingDraft = record => ({ ...Object.fromEntries(SORTING_KEYS.map(key => [key, record?.[key] ?? ''])), work_order: record?.work_order || '', notes: record?.notes || '' });
+const sortingDraft = record => ({ ...Object.fromEntries(SORTING_KEYS.map(key => [key, record?.[key] ?? ''])), sorting_labor: record ? record.sorting_labor ?? null : [{operators:'',hours:''}], work_order: record?.work_order || '', notes: record?.notes || '' });
 function sortingErrors(d) {
   const errors = [];
   if (!(Number(d.sorting_hours) > 0)) errors.push('Renseignez les heures de tri, supérieures à zéro.');
@@ -609,7 +610,7 @@ function SortingShift({ session, setSession, onLeave }) {
   const commit = updated => { writeSession(updated); setSession(updated); };
   const setDraft = (pressId, key, value) => {
     const latest = readSession() || session;
-    commit({ ...latest, machines: latest.machines.map(m => m.press_id === pressId ? { ...m, draft: { ...(m.draft || sortingDraft(data && findSortingRecord(data, machineSession(latest, m)))), [key]: value } } : m) });
+    commit({ ...latest, machines: latest.machines.map(m => m.press_id === pressId ? { ...m, draft: { ...(m.draft || sortingDraft(data && findSortingRecord(data, machineSession(latest, m)))), ...(key == null ? value : {[key]: value}) } } : m) });
   };
   async function save(machine) {
     const existing = findSortingRecord(data, machineSession(session, machine));
@@ -620,7 +621,7 @@ function SortingShift({ session, setSession, onLeave }) {
     try {
       let base = existing || newShiftRecord({ data, department, scope, ...machineSession(session, machine), operator_count: 0, planned_qty: null });
       if (session.shift_start && session.shift_end) base = withShiftTime(base, session.shift_start, session.shift_end);
-      const record = sortingRecord({ ...base, ...Object.fromEntries(SORTING_KEYS.map(key => [key, Number(draft[key])])), work_order: String(draft.work_order || '').trim(), notes: String(draft.notes || '') });
+      const record = sortingRecord({ ...base, ...Object.fromEntries(SORTING_KEYS.map(key => [key, Number(draft[key])])), sorting_labor: draft.sorting_labor ?? undefined, work_order: String(draft.work_order || '').trim(), notes: String(draft.notes || '') });
       const overlap = overlapError(record, data.records);
       if (overlap) throw new Error(overlap);
       await saveRecord(record, department);
@@ -647,10 +648,7 @@ function SortingShift({ session, setSession, onLeave }) {
       return <form key={m.press_id} className="op-card op-sorting" onSubmit={e => { e.preventDefault(); save(m); }}>
         <header><div><strong>{press?.name || '—'}</strong><small>{article ? `${article.code} · ${article.name}` : '—'}</small></div>
           {existing && !m.draft ? <span className="op-badge done"><Check size={14} />{translate('Tri enregistré')}</span> : m.draft ? <span className="op-badge pending">{translate('Non enregistré')}</span> : null}</header>
-        <div className="op-row">
-          <label className="op-field"><span>{translate('Heures de tri')}</span><input type="number" inputMode="decimal" min="0" step="0.25" value={d.sorting_hours} onChange={e => set('sorting_hours')(e.target.value === '' ? '' : Number(e.target.value))} /><small>{translate('Total de tous les opérateurs')}</small></label>
-          <NumberField label={translate('Nombre MOD')} value={d.sorting_operators} onChange={set('sorting_operators')} unit={translate('pers.')} />
-        </div>
+        <SortingLabor value={d} onChange={next => setDraft(m.press_id, null, next)} disabled={state.status === 'saving'} />
         <div className="op-row">
           <NumberField label={translate('Quantité conforme')} value={d.sorting_good_qty} onChange={set('sorting_good_qty')} unit={translate('pcs')} />
           <NumberField label={translate('Rebut après tri')} value={d.sorting_rejects} onChange={set('sorting_rejects')} unit={translate('pcs')} />

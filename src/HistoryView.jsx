@@ -1,7 +1,7 @@
 // Historique des relevés : recherche, export, modification et suppression (avec délai d'annulation).
-import React, { useEffect, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, ChevronRight, Clock3, Download, Factory, Trash2, Undo2 } from 'lucide-react';
+import { AlertTriangle, ChevronRight, Clock3, Download, Factory, Trash2, Undo2, ChartNoAxesCombined, ChartLine } from 'lucide-react';
 import { Empty, Badge } from './ui.jsx';
 import ExcelExport from './ExcelExport.jsx';
 import { useDepartmentText } from './DepartmentContext.jsx';
@@ -11,6 +11,8 @@ import { SHIFTS, calculate, percent, formatNumber as num, dateLabel } from './do
 
 const PAGE_SIZE = 15;
 const UNDO_SECONDS = 8;
+const HourlyEvolution = lazy(() => import('./HourlyEvolution.jsx'));
+import './hourly-evolution.css';
 
 export default function HistoryView({ rows, data, onEdit, canWrite, target, onExport, refresh }) {
   const translate = useDepartmentText();
@@ -19,6 +21,7 @@ export default function HistoryView({ rows, data, onEdit, canWrite, target, onEx
   const [pending, setPending] = useState(null); // {record, left}
   const [error, setError] = useState('');
   const [confirming, setConfirming] = useState(null);
+  const [evolution, setEvolution] = useState(null);
   const timer = useRef(null), pendingRef = useRef(null), refreshRef = useRef(refresh);
   const department = data.department || 'injection';
   pendingRef.current = pending;
@@ -83,6 +86,7 @@ export default function HistoryView({ rows, data, onEdit, canWrite, target, onEx
       <button className="btn" type="button" onClick={() => { clearTimeout(timer.current); setPending(null); }}><Undo2 size={16} />{translate('Annuler')}</button>
     </div>}
     {error && <p className="error history-error" role="alert">{translate(error)}</p>}
+    {evolution && <Suspense fallback={null}><HourlyEvolution key={`${evolution.record.id}:${evolution.metric}`} {...evolution} data={data} onClose={() => setEvolution(null)}/></Suspense>}
     {!matching.length ? <Empty /> : <>
       <div className="table-scroll"><table className="history-table">
         <thead><tr>{columns.map(([label]) => <th key={label}>{translate(label)}</th>)}<th><span className="sr-only">{translate('Action')}</span></th></tr></thead>
@@ -90,9 +94,14 @@ export default function HistoryView({ rows, data, onEdit, canWrite, target, onEx
           const c = calculate(r), a = data.articles.find(x => x.id === r.article_id);
           const hourly = r.hourly_log?.length > 0;
           return <tr key={r.id}>
-            <td data-label={translate('Date / poste')}><strong>{dateLabel(r.date)} {r.date.slice(0, 4)}</strong>
+            <td data-label={translate('Date / poste')}><div className="history-date-content"><div><strong>{dateLabel(r.date)} {r.date.slice(0, 4)}</strong>
               <small>{translate(r.shift)}{isSortingOnly(r) ? ` · ${translate('Tri uniquement')} · ${num(r.sorting_hours, 2)} ${translate('h')}${r.sorting_operators != null ? ` · ${translate('MOD')} ${num(r.sorting_operators)}` : ''}${r.sorting_good_qty != null ? ` · ${num(r.sorting_good_qty)} ${translate('bonnes')} / ${num(r.sorting_rejects ?? 0)} ${translate('rebut')}` : ''}` : r.blocked_qty > 0 ? ` · ${num(r.blocked_qty)} ${translate('bloquées')}` : ''}</small>
-              {hourly && <span className="hourly-badge" title={translate('Saisie horaire')}><Clock3 size={11} />{translate('Par heure')} · {r.hourly_log.length} h</span>}</td>
+              {hourly && <span className="hourly-badge" title={translate('Saisie horaire')}><Clock3 size={11} />{translate('Par heure')} · {r.hourly_log.length} h</span>}</div>
+              {hourly && !isSortingOnly(r) && <div className="history-hourly-trends">
+                <button type="button" className="history-trend-button" aria-label={`${translate('Évolution production')} · ${r.date} · ${translate(r.shift)}`} title={translate('Évolution production')} onClick={() => setEvolution({record:r,metric:'production'})}><span><ChartNoAxesCombined size={17}/></span><small>{translate('Production')}</small></button>
+                <button type="button" className="history-trend-button" aria-label={`${translate('Évolution rebut')} · ${r.date} · ${translate(r.shift)}`} title={translate('Évolution rebut')} onClick={() => setEvolution({record:r,metric:'rejects'})}><span><ChartLine size={17}/></span><small>{translate('Rebut')}</small></button>
+              </div>}
+            </div></td>
             <td data-label={translate('Presse')}><span className="press-name"><Factory size={16} />{pressName(r)}</span></td>
             <td data-label={translate('Article')}><strong>{a?.name}</strong><small>{a?.code}</small></td>
             <td data-label={translate('Numéro OF')}>{r.work_order || '—'}</td>

@@ -29,6 +29,10 @@ if(department!=='injection') {
   for(const index of [1,2])definitions[index][2].push('standard_operators','trs_target','dle_target');
 }
 const weldingPrerequisite = department === 'welding' ? ['-- Appliquer aussi 08_welding.sql avant cette reprise.'] : [];
+if (data.records.some(r => r.sorting_labor != null)) {
+  definitions[2][2].push('sorting_labor');
+  weldingPrerequisite.push('-- Appliquer aussi 21_sorting_labor.sql avant cette reprise.');
+}
 if (data.records.some(isSortingOnly)) {
   weldingPrerequisite.push('-- Appliquer aussi 16_assembly_sorting_references.sql puis 17_independent_production_sorting.sql avant cette reprise : Production et Tri peuvent partager la même date, le même poste, le même équipement et le même article.');
 }

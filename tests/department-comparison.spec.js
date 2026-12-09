@@ -66,7 +66,7 @@ test('Le bandeau usine pondère les cinq départements et suit les dates', async
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.locator('.brand').click();
   const values = page.locator('.comparison-intro dd');
-  await expect(values).toHaveText(['52,8 %', '105,6 %', '36,7 %', '5,00 h']);
+  await expect(values).toHaveText(['57,9 %', '105,6 %', '36,7 %', '5,00 h']);
   await page.getByRole('button',{name:'DLE · Tous les ateliers · Données du calcul',exact:true}).click();
   let calculation = page.getByRole('dialog');
   await expect(calculation.getByTestId('metric-detail-value')).toHaveText('105,6 %');
@@ -76,8 +76,9 @@ test('Le bandeau usine pondère les cinq départements et suit les dates', async
   await calculation.getByRole('button',{name:'Fermer',exact:true}).click();
   await page.getByRole('button',{name:'OEE · Tous les ateliers · Données du calcul',exact:true}).click();
   calculation = page.getByRole('dialog');
-  await expect(calculation.getByTestId('metric-detail-value')).toHaveText('52,8 %');
-  await expect(calculation.locator('[data-source-department="injection"] [data-weight]')).toHaveAttribute('data-weight','0.2');
+  await expect(calculation.getByTestId('metric-detail-value')).toHaveText('57,9 %');
+  await expect(calculation).toContainText('OEE usine = somme (OEE département × quantité conforme)');
+  await expect(calculation.locator('[data-source-department="injection"] [data-weight]')).toHaveAttribute('data-weight',String(90/950));
   await calculation.getByRole('button',{name:'Fermer',exact:true}).click();
   await page.getByRole('button',{name:'% Rebut · Tous les ateliers · Données du calcul',exact:true}).click();
   await expect(page.getByRole('dialog')).toContainText('Rebut des opérations');
@@ -86,7 +87,7 @@ test('Le bandeau usine pondère les cinq départements et suit les dates', async
   await expect(values).toHaveText(['—', '—', '—', '—']);
   await page.getByRole('button', { name: 'Période', exact: true }).click();
   await page.getByLabel('Date de fin').fill('2026-11-24');
-  await expect(values).toHaveText(['52,8 %', '105,6 %', '36,7 %', '5,00 h']);
+  await expect(values).toHaveText(['57,9 %', '105,6 %', '36,7 %', '5,00 h']);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(values.first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

@@ -44,8 +44,11 @@ test('Les sept références permettent une production et un tri indépendants du
   await activity.selectOption('sorting');
   await references.selectOption(article.id);
   await page.getByLabel('Date du tri',{exact:true}).fill('2026-11-26');
-  await page.getByLabel('Heures de tri',{exact:true}).fill('12.5');
-  await page.getByLabel('Nombre MOD',{exact:true}).fill('3');
+  await page.getByLabel('Nombre d’opérateurs · 1',{exact:true}).fill('2');
+  await page.getByLabel('Durée par opérateur (h) · 1',{exact:true}).fill('5');
+  await page.getByRole('button',{name:'Ajouter un groupe',exact:true}).click();
+  await page.getByLabel('Nombre d’opérateurs · 2',{exact:true}).fill('1');
+  await page.getByLabel('Durée par opérateur (h) · 2',{exact:true}).fill('2.5');
   await page.getByLabel('Quantité bonne après tri',{exact:true}).fill('950');
   await page.getByLabel('Quantité rebut',{exact:true}).fill('50');
   await expect(page.locator('.entry-layout .error')).toHaveCount(0);
@@ -57,7 +60,7 @@ test('Les sept références permettent une production et un tri indépendants du
   await expect(page.locator('tbody tr')).toHaveCount(2);
   await page.locator('tbody tr').filter({hasText:'Tri uniquement'}).getByRole('button',{name:'Modifier',exact:true}).click();
   await expect(activity).toHaveValue('sorting');
-  await page.getByLabel('Heures de tri',{exact:true}).fill('15');
+  await page.getByLabel('Durée par opérateur (h) · 2',{exact:true}).fill('5');
   await page.getByRole('button',{name:'Enregistrer les modifications',exact:true}).click();
   await expect(page.locator('tbody tr')).toHaveCount(2);
   const records=await page.evaluate(()=>JSON.parse(localStorage.getItem('qos-assembly-v1')).records);
@@ -85,7 +88,8 @@ test('Les sept références permettent une production et un tri indépendants du
   await page.locator('.brand').click();
   await page.getByLabel('Date analysée').fill('2026-11-26');
   const card=page.locator('.comparison-card[data-department="assembly"]');
-  await expect(card.locator('.comparison-quality strong')).toHaveText(['0,0 %','500','0','15,00 h']);
+  await expect(card.locator('.comparison-quality strong')).toHaveText(['0,0 %','500','0','0']);
+  await expect(page.locator('.comparison-sorting-card .comparison-metrics strong')).toHaveText(['15,00 h','3','950','50']);
   await expect(card.locator('.comparison-metrics').first().locator('strong').first()).not.toHaveText('—');
   await card.screenshot({path:'.runtime/assembly-independent-production-sorting.png'});
   expect(errors).toEqual([]);

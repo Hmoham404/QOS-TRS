@@ -3,7 +3,7 @@ import { validateTimeline } from './analytics.js';
 import { DEPARTMENT_IDS } from './departments.js';
 import { getLocale } from './i18n.js';
 import { shiftTimeErrors } from './shift-time.js';
-import { isSortingOnly } from './sorting.js';
+import { isSortingOnly, sortingLaborErrors } from './sorting.js';
 export const SHIFTS = ['Matin', 'Après-Midi', 'Nuit'];
 export const numericFields = [...EXTRA_LOSS_FIELDS, 'opening_min', 'planned_min', 'breakdown_min', 'startup_min', 'changeover_min', 'good_qty', 'startup_rejects', 'production_rejects', 'labor_hours'];
 export const laborHours = r => r.operator_count != null && r.labor_duration_hours != null
@@ -95,7 +95,7 @@ export function aggregate(rows) {
   };
 }
 export function validateRecord(r) {
-  const errors = [];
+  const errors = sortingLaborErrors(r);
   if (r.sorting_hours != null && (!Number.isFinite(r.sorting_hours) || r.sorting_hours < 0 || r.sorting_hours > 1000000)) errors.push('Les heures de tri doivent être comprises entre 0 et 1 000 000.');
   for (const [key, max] of [['sorting_operators', 100000], ['sorting_good_qty', 100000000], ['sorting_rejects', 100000000], ['blocked_qty', 100000000]])
     if (r[key] != null && (!Number.isInteger(r[key]) || r[key] < 0 || r[key] > max)) { errors.push(key === 'blocked_qty' ? 'La quantité bloquée doit être un entier positif ou nul.' : 'Les quantités et l’effectif du tri doivent être des entiers positifs ou nuls.'); break; }

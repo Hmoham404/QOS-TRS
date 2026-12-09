@@ -61,6 +61,7 @@ export default function DepartmentComparison({ meeting = false }) {
         <div className="comparison-metric comparison-time"><span>{t('Rebut après tri')}</span><strong>{sorting.sortingQtyCount ? num(sorting.sortingRejects) : '—'}</strong></div>
       </div>
       {!sorting.sortingCount && <p className="comparison-empty">{t('Aucun tri pour cette période.')}</p>}
+      {sortingRows.some(row => row.sorting_labor?.length) && <details className="sorting-team-detail"><summary>{t('Détail des équipes de tri')}</summary>{sortingRows.filter(row => row.sorting_labor?.length).map((row, i) => <p key={i}>{row.date} · {t(row.shift)} : {row.sorting_labor.map(g => `${num(g.operators)} × ${num(g.hours,2)} h`).join(' + ')} = <strong>{num(row.sorting_hours,2)} {t('h')}</strong> · {t('Nombre MOD')} : {num(row.sorting_operators)}</p>)}</details>}
     </>}
   </article>;
   const factoryMetrics = [
