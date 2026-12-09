@@ -8,6 +8,7 @@ import operatorMessages from './operator-messages.js';
 import qualityMessages from './quality-messages.js';
 export default {
   ...qualityMessages,
+  'Heures de tri = somme (nombre MOD × durée par opérateur).': {en:'Sorting hours = sum (operator count × hours per operator).',ar:'ساعات الفرز = مجموع (عدد العمال × المدة لكل عامل).',it:'Ore di selezione = somma (numero operatori × ore per operatore).',zh:'分拣工时 = 总和（人数 × 每人工时）。'},
   'Évolution production': {en:'Production trend',ar:'تطور الإنتاج',it:'Andamento produzione',zh:'产量趋势'},
   'Évolution rebut': {en:'Reject trend',ar:'تطور الرفض',it:'Andamento scarti',zh:'废品率趋势'},
   'Heure par heure': {en:'Hour by hour',ar:'ساعة بساعة',it:'Ora per ora',zh:'逐小时'},

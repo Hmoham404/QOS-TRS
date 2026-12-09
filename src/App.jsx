@@ -1,4 +1,4 @@
-import { isSortingOnly } from './sorting.js';
+import { isSortingOnly, sortingHoursTotal } from './sorting.js';
 import { FileText } from "lucide-react";
 import './production-report.css';
 import MethodGuide from "./MethodGuide.jsx";
@@ -39,7 +39,7 @@ export function exportCSV(rows, data) {
   const lines = rows.map(r => {
     const c = calculate(r),
       a = data.articles.find(x => x.id === r.article_id);
-    return [r.date, translate(r.shift), data.presses.find(x => x.id === r.press_id)?.name, a?.code, a?.name, r.opening_min, r.planned_min, c.required, r[primaryBreakdown] ?? 0, r.startup_min, r.changeover_min, c.runtime, c.total, r.good_qty, r.startup_rejects, r.production_rejects, r.cycle_seconds, c.availability, c.performance, c.quality, c.trs, r.standard_seconds, c.labor, c.earned, c.dle, r.notes, r.shift_start || "", r.timeline_complete ? translate("Oui") : translate("Non"), JSON.stringify(r.stop_events || []), r.planned_qty ?? null, ...extras.map(field => r[field] ?? 0), ...(data.department && data.department !== "injection" ? [r.standard_operators ?? null, r.trs_target == null ? null : r.trs_target * 100, r.dle_target == null ? null : r.dle_target * 100] : []), r.work_order ?? "", r.operator_count ?? null, r.labor_duration_hours ?? null, translate(isSortingOnly(r) ? "Tri uniquement" : "Production"), r.sorting_hours ?? null, r.sorting_operators ?? null, r.sorting_good_qty ?? null, r.sorting_rejects ?? null, r.blocked_qty ?? null].map((v, i) => safe([17, 18, 19, 20, 24].includes(i) ? pct(v) : typeof v === "number" ? String(v).replace(".", ",") : v)).join(";");
+    return [r.date, translate(r.shift), data.presses.find(x => x.id === r.press_id)?.name, a?.code, a?.name, r.opening_min, r.planned_min, c.required, r[primaryBreakdown] ?? 0, r.startup_min, r.changeover_min, c.runtime, c.total, r.good_qty, r.startup_rejects, r.production_rejects, r.cycle_seconds, c.availability, c.performance, c.quality, c.trs, r.standard_seconds, c.labor, c.earned, c.dle, r.notes, r.shift_start || "", r.timeline_complete ? translate("Oui") : translate("Non"), JSON.stringify(r.stop_events || []), r.planned_qty ?? null, ...extras.map(field => r[field] ?? 0), ...(data.department && data.department !== "injection" ? [r.standard_operators ?? null, r.trs_target == null ? null : r.trs_target * 100, r.dle_target == null ? null : r.dle_target * 100] : []), r.work_order ?? "", r.operator_count ?? null, r.labor_duration_hours ?? null, translate(isSortingOnly(r) ? "Tri uniquement" : "Production"), sortingHoursTotal(r), r.sorting_operators ?? null, r.sorting_good_qty ?? null, r.sorting_rejects ?? null, r.blocked_qty ?? null].map((v, i) => safe([17, 18, 19, 20, 24].includes(i) ? pct(v) : typeof v === "number" ? String(v).replace(".", ",") : v)).join(";");
   });
   download("QOS-releves.csv", "﻿" + [headers.map(safe).join(";"), ...lines].join("\r\n"), "text/csv;charset=utf-8");
 }

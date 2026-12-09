@@ -1,6 +1,6 @@
 import { extraLossDefaults, unplannedTypesFor, unplannedMinutes } from "./losses.js";
 import { t as translate } from "./i18n.js";
-import { isSortingOnly, sortingRecord, SORTING_FIELDS, sortedQty } from './sorting.js';
+import { isSortingOnly, sortingRecord, SORTING_FIELDS, sortedQty, normalizeSortingLabor } from './sorting.js';
 import React, { useEffect, useState } from "react";
 import { Factory, Clock3, Boxes, Users, LockKeyhole, Save, Check, AlertTriangle, Info, ClipboardPenLine } from "lucide-react";
 import { SHIFTS, calculate, percent, formatNumber as num, today, numericFields, validateRecord, recordKey } from "./domain";
@@ -78,7 +78,7 @@ export default function Entry({
   const UNPLANNED_TYPES = unplannedTypesFor(data.department);
   const key = storageKey || draftKey(departmentScope(dataScope, data.department), editing, defaults);
   const [restored] = useState(() => readDraft(key));
-  const [r, setR] = useState(() => restored?.record ? {...extraLossDefaults(), ...restored.record} : (editing ? {
+  const [r, setR] = useState(() => normalizeSortingLabor(restored?.record ? {...extraLossDefaults(), ...restored.record} : (editing ? {
     ...extraLossDefaults(),
     timeline_complete: false,
     stop_events: [],
@@ -89,7 +89,7 @@ export default function Entry({
     ...defaultRecord(data),
     ...defaults,
     shift_start: defaults.shift_start || defaultStart(defaults.shift || "Matin")
-  }));
+  })));
   const [busy, setBusy] = useState(false),
     [errors, setErrors] = useState([]),
     [dirty, setDirty] = useState(Boolean(restored)),

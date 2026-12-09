@@ -22,6 +22,24 @@ export function sortingLaborTotals(groups) {
   }), {sorting_operators: 0, sorting_hours: 0});
   return {...totals, sorting_hours:Math.round(totals.sorting_hours * 1000000) / 1000000};
 }
+// Ungrouped sorting entries represent one team: MOD × hours per operator.
+// Explicit groups already contain their individual durations; never multiply
+// their saved total by MOD again. Entries without MOD retain their known hours.
+export function sortingLaborGroups(row) {
+  if (Array.isArray(row.sorting_labor) && row.sorting_labor.length) return row.sorting_labor;
+  if (isSortingOnly(row) && Number(row.sorting_operators) > 0 && Number(row.sorting_hours) > 0)
+    return [{operators:Number(row.sorting_operators),hours:Number(row.sorting_hours)}];
+  return null;
+}
+export function sortingHoursTotal(row) {
+  const groups = sortingLaborGroups(row);
+  return groups ? sortingLaborTotals(groups).sorting_hours : row.sorting_hours == null || row.sorting_hours === '' ? null : Number(row.sorting_hours);
+}
+export function normalizeSortingLabor(row) {
+  if (row.sorting_labor != null) return row;
+  const groups = sortingLaborGroups(row);
+  return groups ? {...row,sorting_labor:groups,...sortingLaborTotals(groups)} : row;
+}
 export function sortingLaborErrors(row) {
   if (row.sorting_labor == null) return [];
   if (!Array.isArray(row.sorting_labor) || !row.sorting_labor.length || row.sorting_labor.length > 100 ||

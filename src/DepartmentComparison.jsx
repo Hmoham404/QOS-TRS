@@ -10,6 +10,7 @@ import { metricStatus } from './metric-status.js';
 import { COMPARISON_GROUPS, comparisonData } from './comparison-groups.js';
 import ComparisonScope from './ComparisonScope.jsx';
 import { factorySummary } from './factory-summary.js';
+import { sortingLaborGroups, sortingHoursTotal } from './sorting.js';
 import QualityOverview from './QualityOverview.jsx';
 import './department-comparison.css';
 const MetricDetails = lazy(() => import('./MetricDetails.jsx'));
@@ -61,7 +62,8 @@ export default function DepartmentComparison({ meeting = false }) {
         <div className="comparison-metric comparison-time"><span>{t('Rebut après tri')}</span><strong>{sorting.sortingQtyCount ? num(sorting.sortingRejects) : '—'}</strong></div>
       </div>
       {!sorting.sortingCount && <p className="comparison-empty">{t('Aucun tri pour cette période.')}</p>}
-      {sortingRows.some(row => row.sorting_labor?.length) && <details className="sorting-team-detail"><summary>{t('Détail des équipes de tri')}</summary>{sortingRows.filter(row => row.sorting_labor?.length).map((row, i) => <p key={i}>{row.date} · {t(row.shift)} : {row.sorting_labor.map(g => `${num(g.operators)} × ${num(g.hours,2)} h`).join(' + ')} = <strong>{num(row.sorting_hours,2)} {t('h')}</strong> · {t('Nombre MOD')} : {num(row.sorting_operators)}</p>)}</details>}
+      {sorting.sortingCount > 0 && <p className="comparison-chart-note">{t('Heures de tri = somme (nombre MOD × durée par opérateur).')}</p>}
+      {sortingRows.some(row => sortingLaborGroups(row)) && <details className="sorting-team-detail"><summary>{t('Détail des équipes de tri')}</summary>{sortingRows.filter(row => sortingLaborGroups(row)).map((row, i) => <p key={i}>{row.date} · {t(row.shift)} : {sortingLaborGroups(row).map(g => `${num(g.operators)} × ${num(g.hours,2)} h`).join(' + ')} = <strong>{num(sortingHoursTotal(row),2)} {t('h')}</strong> · {t('Nombre MOD')} : {num(row.sorting_operators)}</p>)}</details>}
     </>}
   </article>;
   const factoryMetrics = [

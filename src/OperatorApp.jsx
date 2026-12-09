@@ -12,7 +12,7 @@ import { DEPARTMENTS } from './DepartmentSwitcher.jsx';
 import { unplannedTypesFor } from './losses.js';
 import { SHIFTS, calculate, percent, formatNumber as num, recordKey } from './domain.js';
 import { overlapError } from './daily.js';
-import { isSortingOnly, sortingRecord } from './sorting.js';
+import { isSortingOnly, sortingRecord, normalizeSortingLabor } from './sorting.js';
 import { defaultStart } from './analytics.js';
 import { readShiftTime } from './shift-time.js';
 import { subscribe, getSnapshot, install } from './pwa.js';
@@ -592,7 +592,10 @@ function Shift({ session, setSession, onLeave }) {
 }
 
 const SORTING_KEYS = ['sorting_hours', 'sorting_operators', 'sorting_good_qty', 'sorting_rejects'];
-const sortingDraft = record => ({ ...Object.fromEntries(SORTING_KEYS.map(key => [key, record?.[key] ?? ''])), sorting_labor: record ? record.sorting_labor ?? null : [{operators:'',hours:''}], work_order: record?.work_order || '', notes: record?.notes || '' });
+const sortingDraft = raw => {
+  const record = raw && normalizeSortingLabor(raw);
+  return { ...Object.fromEntries(SORTING_KEYS.map(key => [key, record?.[key] ?? ''])), sorting_labor: record ? record.sorting_labor ?? null : [{operators:'',hours:''}], work_order: record?.work_order || '', notes: record?.notes || '' };
+};
 function sortingErrors(d) {
   const errors = [];
   if (!(Number(d.sorting_hours) > 0)) errors.push('Renseignez les heures de tri, supérieures à zéro.');
@@ -621,7 +624,7 @@ function SortingShift({ session, setSession, onLeave }) {
     try {
       let base = existing || newShiftRecord({ data, department, scope, ...machineSession(session, machine), operator_count: 0, planned_qty: null });
       if (session.shift_start && session.shift_end) base = withShiftTime(base, session.shift_start, session.shift_end);
-      const record = sortingRecord({ ...base, ...Object.fromEntries(SORTING_KEYS.map(key => [key, Number(draft[key])])), sorting_labor: draft.sorting_labor ?? undefined, work_order: String(draft.work_order || '').trim(), notes: String(draft.notes || '') });
+      const record = normalizeSortingLabor(sortingRecord({ ...base, ...Object.fromEntries(SORTING_KEYS.map(key => [key, Number(draft[key])])), sorting_labor: draft.sorting_labor ?? undefined, work_order: String(draft.work_order || '').trim(), notes: String(draft.notes || '') }));
       const overlap = overlapError(record, data.records);
       if (overlap) throw new Error(overlap);
       await saveRecord(record, department);

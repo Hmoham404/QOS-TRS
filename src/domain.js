@@ -3,7 +3,7 @@ import { validateTimeline } from './analytics.js';
 import { DEPARTMENT_IDS } from './departments.js';
 import { getLocale } from './i18n.js';
 import { shiftTimeErrors } from './shift-time.js';
-import { isSortingOnly, sortingLaborErrors } from './sorting.js';
+import { isSortingOnly, sortingLaborErrors, sortingHoursTotal } from './sorting.js';
 export const SHIFTS = ['Matin', 'Après-Midi', 'Nuit'];
 export const numericFields = [...EXTRA_LOSS_FIELDS, 'opening_min', 'planned_min', 'breakdown_min', 'startup_min', 'changeover_min', 'good_qty', 'startup_rejects', 'production_rejects', 'labor_hours'];
 export const laborHours = r => r.operator_count != null && r.labor_duration_hours != null
@@ -56,7 +56,7 @@ export function aggregate(rows) {
   };
   for (const r of rows) {
     if (isSortingOnly(r)) {
-      sum.sorting += Number(r.sorting_hours);
+      sum.sorting += sortingHoursTotal(r);
       sum.sortingCount++;
       sum.sortingOperators += Number(r.sorting_operators) || 0;
       if (r.sorting_good_qty != null) {
@@ -78,7 +78,7 @@ export function aggregate(rows) {
     sum.labor += c.labor;
     sum.blocked += Number(r.blocked_qty) || 0;
     if (r.sorting_hours != null) {
-      sum.sorting += Number(r.sorting_hours);
+      sum.sorting += sortingHoursTotal(r);
       sum.sortingCount++;
     }
     sum.planned += r.planned_min;

@@ -5,7 +5,7 @@ import { AlertTriangle, ChevronRight, Clock3, Download, Factory, Trash2, Undo2, 
 import { Empty, Badge } from './ui.jsx';
 import ExcelExport from './ExcelExport.jsx';
 import { useDepartmentText } from './DepartmentContext.jsx';
-import { isSortingOnly } from './sorting.js';
+import { isSortingOnly, sortingHoursTotal } from './sorting.js';
 import { deleteRecord } from './data';
 import { SHIFTS, calculate, percent, formatNumber as num, dateLabel } from './domain';
 
@@ -95,7 +95,7 @@ export default function HistoryView({ rows, data, onEdit, canWrite, target, onEx
           const hourly = r.hourly_log?.length > 0;
           return <tr key={r.id}>
             <td data-label={translate('Date / poste')}><div className="history-date-content"><div><strong>{dateLabel(r.date)} {r.date.slice(0, 4)}</strong>
-              <small>{translate(r.shift)}{isSortingOnly(r) ? ` · ${translate('Tri uniquement')} · ${num(r.sorting_hours, 2)} ${translate('h')}${r.sorting_operators != null ? ` · ${translate('MOD')} ${num(r.sorting_operators)}` : ''}${r.sorting_good_qty != null ? ` · ${num(r.sorting_good_qty)} ${translate('bonnes')} / ${num(r.sorting_rejects ?? 0)} ${translate('rebut')}` : ''}` : r.blocked_qty > 0 ? ` · ${num(r.blocked_qty)} ${translate('bloquées')}` : ''}</small>
+              <small>{translate(r.shift)}{isSortingOnly(r) ? ` · ${translate('Tri uniquement')} · ${num(sortingHoursTotal(r), 2)} ${translate('h')}${r.sorting_operators != null ? ` · ${translate('MOD')} ${num(r.sorting_operators)}` : ''}${r.sorting_good_qty != null ? ` · ${num(r.sorting_good_qty)} ${translate('bonnes')} / ${num(r.sorting_rejects ?? 0)} ${translate('rebut')}` : ''}` : r.blocked_qty > 0 ? ` · ${num(r.blocked_qty)} ${translate('bloquées')}` : ''}</small>
               {hourly && <span className="hourly-badge" title={translate('Saisie horaire')}><Clock3 size={11} />{translate('Par heure')} · {r.hourly_log.length} h</span>}</div>
               {hourly && !isSortingOnly(r) && <div className="history-hourly-trends">
                 <button type="button" className="history-trend-button" aria-label={`${translate('Évolution production')} · ${r.date} · ${translate(r.shift)}`} title={translate('Évolution production')} onClick={() => setEvolution({record:r,metric:'production'})}><span><ChartNoAxesCombined size={17}/></span><small>{translate('Production')}</small></button>

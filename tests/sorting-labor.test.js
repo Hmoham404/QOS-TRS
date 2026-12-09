@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
-import { sortingLaborTotals, sortingLaborErrors } from '../src/sorting.js';
+import { sortingLaborTotals, sortingLaborErrors, sortingRecord, sortingHoursTotal, normalizeSortingLabor } from '../src/sorting.js';
+import { aggregate } from '../src/domain.js';
 
 test('Groupes de tri : 3 × 5 h + 1 × 6 h = 21 h et 4 MOD, validation des durées et totaux', () => {
   const groups = [{operators:3,hours:5},{operators:1,hours:6}];
@@ -17,6 +18,24 @@ test('Groupes de tri : 3 × 5 h + 1 × 6 h = 21 h et 4 MOD, validation des duré
   assert.ok(sortingLaborErrors({...row,sorting_hours:22}).length);
   assert.ok(sortingLaborErrors({...row,sorting_operators:5}).length);
   assert.deepEqual(sortingLaborTotals([{operators:3,hours:0.1},{operators:1,hours:0.2}]),{sorting_hours:0.5,sorting_operators:4});
+});
+
+test('Tri sans détail : chaque relevé est un groupe MOD × durée, sans multiplier les totaux de groupes déjà calculés', () => {
+  const base=sortingRecord({opening_min:480,sorting_hours:5.2,sorting_operators:8});
+  const other={...base,sorting_operators:9};
+  assert.equal(sortingHoursTotal(base),41.6);
+  const totals=aggregate([base,other]);
+  assert.equal(totals.sorting,88.4);
+  assert.equal(totals.sortingOperators,17);
+  assert.notEqual(totals.sorting,17*10.4);
+  const normalized=normalizeSortingLabor(base);
+  assert.deepEqual(normalized.sorting_labor,[{operators:8,hours:5.2}]);
+  assert.equal(normalized.sorting_hours,41.6);
+  assert.equal(sortingHoursTotal(normalized),41.6);
+  assert.equal(normalizeSortingLabor(normalized),normalized);
+  assert.equal(aggregate([base,normalized]).sorting,83.2);
+  assert.equal(sortingHoursTotal({...base,sorting_operators:null}),5.2);
+  assert.equal(sortingHoursTotal({...base,sorting_labor:[{operators:3,hours:5},{operators:1,hours:6}],sorting_hours:21,sorting_operators:4}),21);
 });
 
 test('Migration 21 : détail conservé, anciens totaux intacts et incohérences refusées', async () => {
