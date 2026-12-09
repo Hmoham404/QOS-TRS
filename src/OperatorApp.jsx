@@ -134,11 +134,30 @@ function Setup({ initial, onStart, onDepartment }) {
   // What already exists for the chosen date and shift, press by press.
   function pressState(pressId) {
     const rows = (data?.records || []).filter(r => r.press_id === pressId && r.date === form.date && r.shift === form.shift && isSortingOnly(r) === sorting);
-    if (sorting) return rows.length ? { kind: 'full', label: 'Tri saisi' } : { kind: 'free', label: 'Libre' };
+    const selectedArticle = form.machines.find(m => m.press_id === pressId)?.article_id;
+    const preferred = rows.find(r => r.article_id === selectedArticle);
+    if (sorting) return rows.length ? { kind: 'full', label: 'Tri saisi', record: preferred || rows[0] } : { kind: 'free', label: 'Libre' };
     const hourly = rows.find(r => r.hourly_log?.length);
-    if (hourly) return { kind: 'hourly', label: 'Par heure · {0} h', hours: hourly.hourly_log.length };
+    const resumable = preferred?.hourly_log?.length ? preferred : hourly;
+    if (resumable) return { kind: 'hourly', label: 'Par heure · {0} h', hours: resumable.hourly_log.length, record: resumable };
     if (rows.length) return { kind: 'full', label: 'Déjà saisi' };
     return { kind: 'free', label: 'Libre' };
+  }
+  function openPress(pressId) {
+    const record = pressState(pressId).record;
+    if (!record) return togglePress(pressId);
+    const start = record.shift_start || defaultStart(record.shift);
+    const machine = {
+      press_id: record.press_id, article_id: record.article_id,
+      operator_count: record.operator_count ?? '', planned_qty: record.planned_qty ?? '',
+    };
+    const next = switchSession(initial, {
+      ...form, shift_start: start,
+      shift_end: shiftEndTime(start, record.shift_duration_min ?? record.opening_min),
+      machines: [machine],
+    });
+    next.machines[0].record_id = record.id;
+    onStart(next);
   }
   // Tap to add or remove a press. The article last produced on it is proposed first.
   function togglePress(pressId) {
@@ -211,7 +230,7 @@ function Setup({ initial, onStart, onDepartment }) {
         <div className="op-press-grid">
           {presses.map(p => {
             const state = pressState(p.id), selected = form.machines.some(m => m.press_id === p.id);
-            return <button key={p.id} type="button" className={'op-press ' + state.kind} aria-pressed={selected} onClick={() => togglePress(p.id)}>
+            return <button key={p.id} type="button" className={'op-press ' + state.kind} aria-pressed={selected} onClick={() => openPress(p.id)}>
               {selected && <span className="op-press-check" aria-hidden="true"><Check size={13} /></span>}
               <strong>{p.name}</strong>
               <small>{translate(state.label, [state.hours])}</small>
