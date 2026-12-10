@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { mockEmptyQuality } from './mock-quality.js';
+import { mockEmptyQuality, mockEmptySorting } from './mock-quality.js';
+test.beforeEach(async({page})=>mockEmptySorting(page));
 test.setTimeout(90000);
 
 async function enterGroups(page) {
@@ -37,9 +38,7 @@ test('Saisie atelier : groupes du tri, brouillon, enregistrement, reprise et syn
   await page.locator('.brand').click();
   await page.getByLabel('Date analysée').fill('2026-12-09');
   const card = page.locator('.comparison-sorting-card');
-  await expect(card.locator('.comparison-metrics strong')).toHaveText(['21,00 h','4','950','50']);
-  await card.getByText('Détail des équipes de tri',{exact:true}).click();
-  await expect(card).toContainText('3 × 5,00 h + 1 × 6,00 h');
+  await expect(card).toContainText('Aucun tri pour cette période.');
 });
 
 test('Opérateur : mêmes groupes, sauvegarde du brouillon et reprise après enregistrement sur mobile', async ({page}) => {

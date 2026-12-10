@@ -9,6 +9,7 @@ export function exportColumns(department = 'injection') {
   if (department !== 'injection') headers.push('Effectif standard', 'Objectif OEE', 'Objectif DLE');
   headers.push('Numéro OF', 'Nombre d’opérateurs (MOD)', 'Durée de travail par opérateur');
   headers.push('Activité', 'Heures de tri', 'MOD tri', 'Quantité bonne après tri', 'Quantité rebut tri', 'Quantité bloquée');
+  if (department === 'screen-printing') headers.push('Nombre de machines affectées');
   return { headers, extras, primaryBreakdown };
 }
 export const exportDepartmentName = data => departmentConfig(data.department).name;

@@ -46,6 +46,7 @@ export async function saveRecord(record, department = 'injection') {
   if (record.department && record.department !== department) throw new Error('Le relevé appartient à un autre département.');
   const errors=validateRecord(record); if(errors.length)throw new Error(errors[0]);
   const r={...record, labor_hours:laborHours(record)};
+  if (r.machine_count == null) delete r.machine_count;
   delete r.created_at; delete r.updated_at; delete r.created_by;
   if (r.sorting_labor === undefined || (r.sorting_labor === null && !record.updated_at)) delete r.sorting_labor;
   if (configured) {
@@ -60,6 +61,7 @@ export async function saveRecord(record, department = 'injection') {
     if(record.updated_at) query=supabase.from('production_records').update(r).eq('id',r.id).eq('updated_at',record.updated_at);
     else query=supabase.from('production_records').insert(r);
     let {data,error}=await query.select();
+    if(error?.code==='PGRST204' && /machine_count/.test(error.message)) throw new Error('Exécutez supabase/22_decoration_machines.sql dans SQL Editor pour enregistrer le nombre de machines. Le brouillon est conservé.');
     if(error?.code==='PGRST204' && /sorting_labor/.test(error.message)) throw new Error('Exécutez supabase/21_sorting_labor.sql dans SQL Editor pour enregistrer les groupes du tri. Le brouillon est conservé.');
     if(error?.code==='PGRST204' && /sorting_operators|sorting_good_qty|sorting_rejects|blocked_qty/.test(error.message)) {
       if(!noSortingQty)throw new Error('Exécutez supabase/20_sorting_blocked_quantities.sql dans SQL Editor pour enregistrer le MOD et les quantités du tri ou la quantité bloquée. Le brouillon est conservé.');

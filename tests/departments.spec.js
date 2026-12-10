@@ -54,6 +54,7 @@ for (const [department,name,loss] of [
   }
   await page.getByLabel('Date de production',{exact:true}).fill('2026-11-06');
   await page.getByLabel('Quantité conforme',{exact:true}).fill('100');
+  if (department==='screen-printing') await page.getByLabel('Nombre de machines affectées').fill('3');
   await page.locator('[name=operator_count]').fill('1'); await page.locator('[name=labor_duration_hours]').fill('8');
   await page.getByLabel('Commentaire du poste').fill(`DEPT ${department}`);
   await page.getByRole('checkbox',{name:'Utiliser les arrêts horodatés'}).check();

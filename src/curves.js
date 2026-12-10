@@ -1,6 +1,6 @@
 import { unplannedTypesFor } from "./losses.js";
 import { t as translate } from "./i18n.js";
-import { aggregate, calculate, ratio } from "./domain.js";
+import { aggregate, calculate, ratio, machineCount } from "./domain.js";
 import { isSortingOnly } from './sorting.js';
 
 // Only compare production and planning on the same records. A missing plan is
@@ -29,8 +29,8 @@ export function trsLosses(rows) {
   for (const r of rows) {
     if (isSortingOnly(r)) continue;
     const c = calculate(r);
-    for (const [key, type] of UNPLANNED_TYPES) totals[key] += Number(r[type.field]) || 0;
-    const speed = c.runtime - c.total * r.cycle_seconds / 60;
+    for (const [key, type] of UNPLANNED_TYPES) totals[key] += (Number(r[type.field]) || 0) * machineCount(r);
+    const speed = c.machineRuntime - c.total * r.cycle_seconds / 60;
     totals.speed += Math.max(0, speed);
     speedGain += Math.max(0, -speed);
     totals.quality += c.rejects * r.cycle_seconds / 60;

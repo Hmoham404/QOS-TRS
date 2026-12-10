@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { mockEmptyQuality } from './mock-quality.js';
+import { mockEmptyQuality, mockEmptySorting } from './mock-quality.js';
+test.beforeEach(async({page})=>mockEmptySorting(page));
 
 test('Réunion : seuls les départements saisis sont visibles, les dates et la sortie rétablissent les cadres', async ({page}) => {
   await page.clock.setFixedTime(new Date('2026-10-08T12:00:00Z'));

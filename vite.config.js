@@ -4,11 +4,12 @@ import tailwindcss from '@tailwindcss/vite';
 import { fileURLToPath } from 'node:url';
 import { pwaBuild } from './scripts/pwa-build.js';
 import rhPointageHandler from './api/rh-pointage.js';
+import qualitySortingHandler from './api/quality-sorting.js';
 import qualityDefectsHandler from './api/quality-defects.js';
 const rhPointageApi = () => ({
   name: 'rh-pointage-api',
-  configureServer(server) { server.middlewares.use('/api/rh-pointage', rhPointageHandler); server.middlewares.use('/api/quality-defects', qualityDefectsHandler); },
-  configurePreviewServer(server) { server.middlewares.use('/api/rh-pointage', rhPointageHandler); server.middlewares.use('/api/quality-defects', qualityDefectsHandler); },
+  configureServer(server) { server.middlewares.use('/api/rh-pointage', rhPointageHandler); server.middlewares.use('/api/quality-defects', qualityDefectsHandler); server.middlewares.use('/api/quality-sorting', qualitySortingHandler); },
+  configurePreviewServer(server) { server.middlewares.use('/api/rh-pointage', rhPointageHandler); server.middlewares.use('/api/quality-defects', qualityDefectsHandler); server.middlewares.use('/api/quality-sorting', qualitySortingHandler); },
 });
 export default defineConfig(({mode}) => {
   const env=loadEnv(mode,process.cwd(),'VITE_');

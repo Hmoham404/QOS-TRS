@@ -1,5 +1,13 @@
 # QOS · Atelier Injection
 
+## Tri qualité et machines de Décoration
+
+Le bloc **Tri** de la comparaison lit les opérations du tableau de bord qualité pour les dates et le département sélectionnés, via `/api/quality-sorting`. Il affiche les heures-personnes (durée × effectif), les participations MOD, les quantités bonnes et les rebuts après tri. La durée cumulée des opérations est indiquée séparément. Actualiser relit la source. Les anciens tris QOS restent dans leur historique et leurs exports, mais ne sont pas additionnés à cette source. Les données manquantes et les erreurs restent distinctes d’un total nul. Aucune écriture dans la base qualité n’est effectuée.
+
+En **Décoration**, la saisie de production et la modification depuis **Historique des relevés → Modifier** proposent **Nombre de machines affectées**, de 1 à 4. Le cycle reste celui d’une seule machine. OEE et performance utilisent le temps requis multiplié par ce nombre ; les synthèses pondèrent les temps-machine cumulés. Le DLE conserve les heures MOD réelles et le standard historique. Les durées et arrêts sont communs ou moyens par machine : une machine affectée en panne reste dans le nombre ; pour des durées différentes, saisir des relevés par équipement. Les anciens relevés sans nombre conservent leur calcul jusqu’à modification explicite. Le nombre est conservé dans les brouillons, sauvegardes et exports CSV/Excel.
+
+Pour une base partagée, appliquer **`supabase/22_decoration_machines.sql` après 01 à 21**, puis publier le dépôt complet pour disposer de la nouvelle route serveur. Le script `UPDATE_SQL_EDITOR.sql` inclut également cette mise à jour. La migration n’invente aucun nombre de machines dans l’historique.
+
 ## Comparaison par département
 
 La comparaison affiche un seul histogramme qualité compact sous le bandeau usine, avec les totaux des cinq départements pour les dates sélectionnées, y compris en mode réunion. Un clic sur une barre ou sur un nom ouvre le Pareto complet du département avec tous les défauts, leurs quantités et pourcentages. Fermer ce détail conserve le mode réunion. Les départements sans saisie qualité sont indiqués par un tiret ; les défauts restent visibles même si aucun relevé de production QOS n’existe pour la période.

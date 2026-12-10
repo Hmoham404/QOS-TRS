@@ -1,6 +1,8 @@
 import {test,expect} from '@playwright/test';
 import {departmentSeed} from '../src/departments.js';
 import {extraLossDefaults} from '../src/losses.js';
+import {mockEmptySorting} from './mock-quality.js';
+test.beforeEach(async({page})=>mockEmptySorting(page));
 
 test('Assemblage trie les références Métallisation sans ajouter de production ; brouillon, modification et comparaison',async({page})=>{
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
@@ -53,7 +55,7 @@ test('Assemblage trie les références Métallisation sans ajouter de production
   await page.getByLabel('Date analysée').fill('2026-11-26');
   const assembly=page.locator('.comparison-card[data-department="assembly"]');
   await expect(assembly.locator('.comparison-quality strong')).toHaveText(['—','0','0','0']);
-  await expect(page.locator('.comparison-sorting-card .comparison-metrics strong').first()).toHaveText('12,50 h');
+  await expect(page.locator('.comparison-sorting-card')).toContainText('Aucun tri pour cette période.');
   await expect(assembly.locator('.comparison-metrics').first().locator('strong')).toHaveText(['—','—','—','—']);
   await expect(page.locator('.comparison-card[data-department="metallization"] .comparison-quality strong')).toHaveText(['0,0 %','1 000','0','0']);
   await page.getByRole('navigation').getByRole('button',{name:'Bilan J−1',exact:true}).click();

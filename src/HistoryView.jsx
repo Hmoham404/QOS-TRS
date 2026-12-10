@@ -102,7 +102,7 @@ export default function HistoryView({ rows, data, onEdit, canWrite, target, onEx
                 <button type="button" className="history-trend-button" aria-label={`${translate('Évolution rebut')} · ${r.date} · ${translate(r.shift)}`} title={translate('Évolution rebut')} onClick={() => setEvolution({record:r,metric:'rejects'})}><span><ChartLine size={17}/></span><small>{translate('Rebut')}</small></button>
               </div>}
             </div></td>
-            <td data-label={translate('Presse')}><span className="press-name"><Factory size={16} />{pressName(r)}</span></td>
+            <td data-label={translate('Presse')}><span className="press-name"><Factory size={16} />{pressName(r)}</span>{r.department === "screen-printing" && <small>{r.machine_count == null ? "Machines : non renseigné" : `${r.machine_count} machine(s)`}</small>}</td>
             <td data-label={translate('Article')}><strong>{a?.name}</strong><small>{a?.code}</small></td>
             <td data-label={translate('Numéro OF')}>{r.work_order || '—'}</td>
             <td data-label={translate('MOD')}>{num(r.operator_count)}</td>

@@ -2,6 +2,8 @@ import {test,expect} from '@playwright/test';
 import {readFileSync} from 'node:fs';
 import ExcelJS from 'exceljs';
 import {departmentSeed} from '../src/departments.js';
+import {mockEmptySorting} from './mock-quality.js';
+test.beforeEach(async({page})=>mockEmptySorting(page));
 
 test('Les sept références permettent une production et un tri indépendants du même produit et du même poste',async({page})=>{
   test.setTimeout(90000);
@@ -89,7 +91,7 @@ test('Les sept références permettent une production et un tri indépendants du
   await page.getByLabel('Date analysée').fill('2026-11-26');
   const card=page.locator('.comparison-card[data-department="assembly"]');
   await expect(card.locator('.comparison-quality strong')).toHaveText(['0,0 %','500','0','0']);
-  await expect(page.locator('.comparison-sorting-card .comparison-metrics strong')).toHaveText(['15,00 h','3','950','50']);
+  await expect(page.locator('.comparison-sorting-card')).toContainText('Aucun tri pour cette période.');
   await expect(card.locator('.comparison-metrics').first().locator('strong').first()).not.toHaveText('—');
   await card.screenshot({path:'.runtime/assembly-independent-production-sorting.png'});
   expect(errors).toEqual([]);

@@ -9,6 +9,7 @@ export const numericFields = [...EXTRA_LOSS_FIELDS, 'opening_min', 'planned_min'
 export const laborHours = r => r.operator_count != null && r.labor_duration_hours != null
   ? Number(r.operator_count) * Number(r.labor_duration_hours) : Number(r.labor_hours) || 0;
 export const ratio = (a, b) => b > 0 ? a / b : null;
+export const machineCount = r => r.department === 'screen-printing' ? (r.machine_count ?? 1) : 1;
 export function calculate(r) {
   r = {
     ...r,
@@ -16,17 +17,20 @@ export function calculate(r) {
   };
   const required = r.opening_min - r.planned_min;
   const runtime = required - unplannedMinutes(r);
+  const machines = machineCount(r);
   const total = r.good_qty + r.startup_rejects + r.production_rejects;
   const earned = r.standard_seconds * r.good_qty / 3600;
   return {
     required,
     runtime,
+    machineRequired: required * machines,
+    machineRuntime: runtime * machines,
     total,
     rejects: total - r.good_qty,
     availability: ratio(runtime, required),
-    performance: ratio(total * r.cycle_seconds, required * 60),
+    performance: ratio(total * r.cycle_seconds, required * machines * 60),
     quality: ratio(r.good_qty, total),
-    trs: ratio(r.good_qty * r.cycle_seconds, required * 60),
+    trs: ratio(r.good_qty * r.cycle_seconds, required * machines * 60),
     earned,
     labor: laborHours(r),
     dle: ratio(earned, laborHours(r))
@@ -67,8 +71,8 @@ export function aggregate(rows) {
       continue;
     }
     const c = calculate(r);
-    sum.required += c.required;
-    sum.runtime += c.runtime;
+    sum.required += c.machineRequired;
+    sum.runtime += c.machineRuntime;
     sum.total += c.total;
     sum.good += r.good_qty;
     sum.rejects += c.rejects;
@@ -96,6 +100,7 @@ export function aggregate(rows) {
 }
 export function validateRecord(r) {
   const errors = sortingLaborErrors(r);
+  if (r.machine_count != null && (r.department !== 'screen-printing' || !Number.isInteger(r.machine_count) || r.machine_count < 1 || r.machine_count > 4)) errors.push('Le nombre de machines de Décoration doit être un entier de 1 à 4.');
   if (r.sorting_hours != null && (!Number.isFinite(r.sorting_hours) || r.sorting_hours < 0 || r.sorting_hours > 1000000)) errors.push('Les heures de tri doivent être comprises entre 0 et 1 000 000.');
   for (const [key, max] of [['sorting_operators', 100000], ['sorting_good_qty', 100000000], ['sorting_rejects', 100000000], ['blocked_qty', 100000000]])
     if (r[key] != null && (!Number.isInteger(r[key]) || r[key] < 0 || r[key] > max)) { errors.push(key === 'blocked_qty' ? 'La quantité bloquée doit être un entier positif ou nul.' : 'Les quantités et l’effectif du tri doivent être des entiers positifs ou nuls.'); break; }

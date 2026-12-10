@@ -10,7 +10,8 @@ import { metricStatus } from './metric-status.js';
 import { COMPARISON_GROUPS, comparisonData } from './comparison-groups.js';
 import ComparisonScope from './ComparisonScope.jsx';
 import { factorySummary } from './factory-summary.js';
-import { sortingLaborGroups, sortingHoursTotal } from './sorting.js';
+import QualitySortingCard from './QualitySortingCard.jsx';
+import { fetchQualitySorting, sortingSummary } from './quality-sorting.js';
 import QualityOverview from './QualityOverview.jsx';
 import './department-comparison.css';
 const MetricDetails = lazy(() => import('./MetricDetails.jsx'));
@@ -47,33 +48,28 @@ export default function DepartmentComparison({ meeting = false }) {
   const factory = factorySummary(DEPARTMENTS.flatMap(({id}) => results[id]?.data ? [{...results[id].data, department:id}] : []), from, to);
   const factoryTotals = factory.totals;
   const openFactoryMetric = (metric, label) => setCalculation({metric, label, department:t('Tous les ateliers'), rows:factory.rows, presses:factory.presses, articles:factory.articles, factory});
-  // Tri : cadre séparé, tous ateliers ou un atelier.
-  const sortingRows = DEPARTMENTS.filter(({ id }) => !sortingDepartment || id === sortingDepartment)
-    .flatMap(({ id }) => results[id]?.data?.records.filter(inPeriod) || []);
-  const sorting = aggregate(sortingRows);
-  const sortingName = DEPARTMENTS.find(item => item.id === sortingDepartment)?.name;
-  const sortingCard = <article className="comparison-card comparison-sorting-card" data-department={sortingDepartment || undefined} key="sorting">
-    <div className="comparison-card-header"><div className="comparison-heading-group"><div className="comparison-name"><span className="comparison-icon"><Filter size={20}/></span><div><h3>{t('Tri')}</h3><span className="comparison-scope">{sortingName ? t(sortingName) : t('Tous les ateliers')}</span></div></div><select className="comparison-machine-trigger comparison-sorting-select" aria-label={t('Atelier du tri')} value={sortingDepartment} onChange={e => setSortingDepartment(e.target.value)}><option value="">{t('Tous les ateliers')}</option>{DEPARTMENTS.map(({ id, name }) => <option key={id} value={id}>{t(name)}</option>)}</select></div><span className="comparison-count">{factoryReady ? `${num(sorting.sortingCount)} ${t('relevés')}` : ''}</span></div>
-    {!factoryReady && !factoryError ? <p className="comparison-state" role="status">{t('Chargement des données…')}</p> : <>
-      <div className="comparison-metrics">
-        <div className="comparison-metric comparison-time"><span>{t('Heures de tri')}</span><strong>{sorting.sortingCount ? num(sorting.sorting, 2) : '—'} <small>{t('h')}</small></strong></div>
-        <div className="comparison-metric comparison-time"><span>{t('Nombre MOD')}</span><strong>{sorting.sortingCount ? num(sorting.sortingOperators) : '—'}</strong></div>
-        <div className="comparison-metric comparison-time"><span>{t('Quantité conforme')}</span><strong>{sorting.sortingQtyCount ? num(sorting.sortingGood) : '—'}</strong></div>
-        <div className="comparison-metric comparison-time"><span>{t('Rebut après tri')}</span><strong>{sorting.sortingQtyCount ? num(sorting.sortingRejects) : '—'}</strong></div>
-      </div>
-      {!sorting.sortingCount && <p className="comparison-empty">{t('Aucun tri pour cette période.')}</p>}
-      {sorting.sortingCount > 0 && <p className="comparison-chart-note">{t('Heures de tri = somme (nombre MOD × durée par opérateur).')}</p>}
-      {sortingRows.some(row => sortingLaborGroups(row)) && <details className="sorting-team-detail"><summary>{t('Détail des équipes de tri')}</summary>{sortingRows.filter(row => sortingLaborGroups(row)).map((row, i) => <p key={i}>{row.date} · {t(row.shift)} : {sortingLaborGroups(row).map(g => `${num(g.operators)} × ${num(g.hours,2)} h`).join(' + ')} = <strong>{num(sortingHoursTotal(row),2)} {t('h')}</strong> · {t('Nombre MOD')} : {num(row.sorting_operators)}</p>)}</details>}
-    </>}
-  </article>;
+  const [qualitySorting,setQualitySorting] = useState({status:'loading'});
+  const [sortingReload,setSortingReload] = useState(0);
+  const sortingKey = `${from}:${to}`;
+  const currentSorting = qualitySorting.key === sortingKey ? qualitySorting : {status:'loading'};
+  useEffect(() => {
+    const controller=new AbortController();
+    setQualitySorting({key:sortingKey,status:'loading'});
+    fetchQualitySorting(from,to,{signal:controller.signal}).then(data=>{
+      if (!controller.signal.aborted) setQualitySorting({...data,key:sortingKey});
+    }).catch(()=>{if (!controller.signal.aborted) setQualitySorting({key:sortingKey,status:'error'});});
+    return ()=>controller.abort();
+  },[sortingKey,sortingReload]);
+  const sortingTotal = sortingSummary(currentSorting.records || []).personHours;
+  const sortingCard = <QualitySortingCard key="sorting" result={currentSorting} department={sortingDepartment} onDepartmentChange={setSortingDepartment} onRefresh={()=>setSortingReload(value=>value+1)}/>;
   const factoryMetrics = [
     ['OEE', percent(factoryTotals.trs)],
     ['DLE', percent(factoryTotals.dle)],
     ['% Rebut', percent(ratio(factoryTotals.rejects, factoryTotals.total))],
-    ['Heures de tri', factoryTotals.sortingCount ? `${num(factoryTotals.sorting, 2)} ${t('h')}` : '—'],
+    ['Heures de tri', sortingTotal != null ? `${num(sortingTotal, 2)} ${t('h')}` : '—'],
   ];
   return <section className="department-comparison" aria-label={t('Comparaison des départements')}>
-    <div className="comparison-intro"><div className="comparison-factory"><dl className="comparison-factory-metrics" aria-label={t('Indicateurs globaux de l’usine')} aria-busy={!factoryReady && !factoryError}>{factoryMetrics.slice(0, 3).map(([label, value], index) => <div key={label}><dt>{t(label)}</dt><dd><button type="button" disabled={!factoryReady} aria-label={`${t(label)} · ${t('Tous les ateliers')} · ${t('Données du calcul')}`} onClick={() => openFactoryMetric(['trs','dle','rejects'][index], label)}>{factoryReady ? value : '—'}</button></dd></div>)}</dl>{!factoryReady && <p role={factoryError ? 'alert' : 'status'}>{t(factoryError ? 'Données indisponibles' : 'Chargement des données…')}</p>}{factoryReady && factoryOffline && <p>{t('Copie hors connexion')}</p>}</div><dl className="comparison-sorting"><div><dt>{t(factoryMetrics[3][0])}</dt><dd>{factoryReady ? factoryMetrics[3][1] : "—"}</dd></div></dl><div className="comparison-filters"><div className="comparison-period"><span className="comparison-filter-label">{t('Période')}</span><div className="comparison-mode" role="group" aria-label={t('Période')}><button type="button" aria-pressed={dateMode === 'day'} onClick={() => { setDateMode('day'); selectDay(from || today()); }}>{t('Jour')}</button><button type="button" aria-pressed={dateMode === 'period'} onClick={() => setDateMode('period')}>{t('Période')}</button></div></div>{dateMode === 'day' ? <div className="comparison-day"><button type="button" aria-label={t('Jour précédent')} onClick={() => moveDay(-1)}><ChevronLeft size={18}/></button><label>{t('Date analysée')}<input type="date" aria-label={t('Date analysée')} value={from} onChange={e => { if (e.target.value) selectDay(e.target.value); }} /></label><button type="button" aria-label={t('Jour suivant')} onClick={() => moveDay(1)}><ChevronRight size={18}/></button></div> : <><label>{t('Du')}<input type="date" aria-label={t('Date de début')} value={from} max={to || undefined} onChange={e => setFrom(e.target.value)} /></label><label>{t('au')}<input type="date" aria-label={t('Date de fin')} value={to} min={from || undefined} onChange={e => setTo(e.target.value)} /></label></>}</div></div>
+    <div className="comparison-intro"><div className="comparison-factory"><dl className="comparison-factory-metrics" aria-label={t('Indicateurs globaux de l’usine')} aria-busy={!factoryReady && !factoryError}>{factoryMetrics.slice(0, 3).map(([label, value], index) => <div key={label}><dt>{t(label)}</dt><dd><button type="button" disabled={!factoryReady} aria-label={`${t(label)} · ${t('Tous les ateliers')} · ${t('Données du calcul')}`} onClick={() => openFactoryMetric(['trs','dle','rejects'][index], label)}>{factoryReady ? value : '—'}</button></dd></div>)}</dl>{!factoryReady && <p role={factoryError ? 'alert' : 'status'}>{t(factoryError ? 'Données indisponibles' : 'Chargement des données…')}</p>}{factoryReady && factoryOffline && <p>{t('Copie hors connexion')}</p>}</div><dl className="comparison-sorting"><div><dt>{t(factoryMetrics[3][0])}</dt><dd>{factoryMetrics[3][1]}</dd></div></dl><div className="comparison-filters"><div className="comparison-period"><span className="comparison-filter-label">{t('Période')}</span><div className="comparison-mode" role="group" aria-label={t('Période')}><button type="button" aria-pressed={dateMode === 'day'} onClick={() => { setDateMode('day'); selectDay(from || today()); }}>{t('Jour')}</button><button type="button" aria-pressed={dateMode === 'period'} onClick={() => setDateMode('period')}>{t('Période')}</button></div></div>{dateMode === 'day' ? <div className="comparison-day"><button type="button" aria-label={t('Jour précédent')} onClick={() => moveDay(-1)}><ChevronLeft size={18}/></button><label>{t('Date analysée')}<input type="date" aria-label={t('Date analysée')} value={from} onChange={e => { if (e.target.value) selectDay(e.target.value); }} /></label><button type="button" aria-label={t('Jour suivant')} onClick={() => moveDay(1)}><ChevronRight size={18}/></button></div> : <><label>{t('Du')}<input type="date" aria-label={t('Date de début')} value={from} max={to || undefined} onChange={e => setFrom(e.target.value)} /></label><label>{t('au')}<input type="date" aria-label={t('Date de fin')} value={to} min={from || undefined} onChange={e => setTo(e.target.value)} /></label></>}</div></div>
     <QualityOverview from={from} to={to}/>
     <div className="comparison-list">{COMPARISON_GROUPS.map(group => {
       const {id, name} = group;
@@ -110,7 +106,7 @@ export default function DepartmentComparison({ meeting = false }) {
           {!rows.length && <p className="comparison-empty">{t('Aucun relevé pour cette période.')}</p>}
         </>}
       </article>;
-    })}{(!meeting || !factoryReady || sorting.sortingCount > 0) && sortingCard}</div>
+    })}{(!meeting || !factoryReady || (currentSorting.records?.length > 0 || currentSorting.status === "error")) && sortingCard}</div>
     {meeting && factoryReady && !factory.rows.length && <p className="comparison-state">{t('Aucun relevé pour cette période.')}</p>}
     {calculation && <Suspense fallback={null}><MetricDetails {...calculation} onClose={() => setCalculation(null)} onTrend={calculation.factory ? undefined : () => { setTrend({...calculation, rows:calculation.trendRows}); setCalculation(null); }}/></Suspense>}
     {trend && <Suspense fallback={<div role="status">{t('Chargement des données…')}</div>}><ComparisonTrend {...trend} onClose={() => setTrend(null)} /></Suspense>}

@@ -2,9 +2,10 @@ import {test,expect} from '@playwright/test';
 import {departmentSeed} from '../src/departments.js';
 import {newShiftRecord} from '../src/hourly.js';
 import {sortingRecord} from '../src/sorting.js';
-import {mockEmptyQuality} from './mock-quality.js';
+import {mockEmptyQuality,mockEmptySorting} from './mock-quality.js';
 import {readFileSync} from 'node:fs';
 import ExcelJS from 'exceljs';
+test.beforeEach(async({page})=>mockEmptySorting(page));
 
 async function seed(page) {
   await page.clock.setFixedTime(new Date('2026-12-09T12:00:00Z'));
@@ -23,12 +24,10 @@ test('Anciens tris : chaque groupe est multiplié avant addition, historique et 
   test.setTimeout(90000);await seed(page);await mockEmptyQuality(page);
   await page.goto('/',{waitUntil:'domcontentloaded'});await page.locator('.brand').click();
   const card=page.locator('.comparison-sorting-card');
-  await expect(card.locator('.comparison-metrics strong').first()).toHaveText('41,60 h');
+  await expect(card).toContainText('Aucun tri pour cette période.');
   await page.getByRole('button',{name:'Période',exact:true}).click();
   await page.getByLabel('Date de début',{exact:true}).fill('2026-12-08');
-  await expect(card.locator('.comparison-metrics strong').first()).toHaveText('88,40 h');
-  await card.getByText('Détail des équipes de tri',{exact:true}).click();
-  await expect(card).toContainText('8 × 5,20 h');await expect(card).toContainText('9 × 5,20 h');
+  await expect(card).toContainText('Aucun tri pour cette période.');
   await page.getByRole('navigation').getByRole('button',{name:'Historique des relevés',exact:true}).click();
   await expect(page.locator('tbody tr').first()).toContainText('41,60 h');
   const downloading=page.waitForEvent('download');
@@ -45,7 +44,7 @@ test('Anciens tris : chaque groupe est multiplié avant addition, historique et 
   const row=await page.evaluate(()=>JSON.parse(localStorage.getItem('qos-assembly-v1')).records.find(r=>r.date==='2026-12-09'));
   expect(row.sorting_labor).toEqual([{operators:8,hours:5.2}]);expect(row.sorting_hours).toBe(41.6);
   await page.locator('.brand').click();
-  await expect(card.locator('.comparison-metrics strong').first()).toHaveText('41,60 h');
+  await expect(card).toContainText('Aucun tri pour cette période.');
 });
 
 test('Opérateur : un ancien tri est repris comme un groupe MOD × durée et reste stable après sauvegarde',async({page})=>{
