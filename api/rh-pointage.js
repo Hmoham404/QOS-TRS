@@ -12,6 +12,6 @@ export default async function handler(req, res) {
   }
   try { reportPeriod('day',from); reportPeriod('day',to); }
   catch { res.statusCode = 400; res.end(JSON.stringify({error:'Invalid period'})); return; }
-  try { res.end(JSON.stringify(await loadRhPointage(from, to))); }
+  try { res.end(JSON.stringify(await loadRhPointage(from, to, {includeDetails:url.searchParams.get('details')==='1'}))); }
   catch { res.statusCode = 503; res.end(JSON.stringify({error:'Pointage RH indisponible. Réessayez avec Actualiser.'})); }
 }

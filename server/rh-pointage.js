@@ -6,6 +6,16 @@ const normalized = value => String(value ?? '').normalize('NFD').replace(/[\u030
 const identity = value => /^\d+$/.test(String(value ?? '').trim()) ? String(Number(value)) : String(value ?? '').trim();
 const employeeKey = row => identity(row.zk || row.id || row.final_code || row.finalCode || row.saber);
 const isoDay = value => /^\d{4}-\d{2}-\d{2}$/.test(value || '');
+const RH_DEPARTMENTS = ['injection','welding','metallization','assembly','screen-printing','other'];
+export function rhDepartment(service) {
+  const key=normalized(service);
+  if (/^(INJ|INJECTION)$/.test(key)) return 'injection';
+  if (/^(SOUD|SOUDURE|WELDING)$/.test(key)) return 'welding';
+  if (/^(MET|METALLISATION|METALLIZATION)$/.test(key)) return 'metallization';
+  if (/^(ASSEM|ASSEMBLAGE|ASSEMBLY)(\/TRI)?$/.test(key)) return 'assembly';
+  if (/^(SERIG|SERIGRAPHIE|DECORATION|SCREEN-PRINTING)$/.test(key)) return 'screen-printing';
+  return 'other';
+}
 
 export function decodeRhSnapshot(payload) {
   if (!payload || payload.cleared) return null;
@@ -22,7 +32,7 @@ export function decodeRhSnapshot(payload) {
   return data;
 }
 
-export function summarizeRhPointage({ snapshot, employees, corrections = [], updatedAt = null }, from, to) {
+export function summarizeRhPointage({ snapshot, employees, corrections = [], updatedAt = null, includeDetails = false }, from, to) {
   reportPeriod('day', from); reportPeriod('day', to);
   if (to < from || (Date.parse(to) - Date.parse(from)) / 86400000 > 365) throw new Error('Invalid period');
   const requested = [];
@@ -30,13 +40,15 @@ export function summarizeRhPointage({ snapshot, employees, corrections = [], upd
     requested.push(day);
     day = new Date(Date.parse(`${day}T12:00:00Z`) + 86400000).toISOString().slice(0, 10);
   }
-  if (!snapshot) return { status: 'empty', hours: null, from, to, coveredDates: [], missingDates: requested, reviewCount: 0, updatedAt };
+  if (!snapshot) return { status: 'empty', hours: null, from, to, coveredDates: [], missingDates: requested, reviewCount: 0, updatedAt, ...(includeDetails ? {people:[]} : {}), departments: Object.fromEntries(RH_DEPARTMENTS.map(id=>[id,{status:'empty',hours:null,reviewCount:0,employeeDays:0,eligibleEmployees:0}])) };
   const staff = new Map(), byId = new Map();
   for (const row of employees) {
     staff.set(employeeKey(row), row);
     for (const id of [row.id, row.final_code, row.finalCode]) if (id) byId.set(identity(id), row);
   }
   const eligible = row => normalized(row?.kind) === 'MOD' && normalized(row?.department).includes('PRODUCTION') && normalized(row?.status) === 'ACTIF';
+  const departmentTotals=Object.fromEntries(RH_DEPARTMENTS.map(id=>[id,{totalMinutes:0,reviewCount:0,employeeDays:0,eligibleEmployees:0}]));
+  for (const person of staff.values()) if (eligible(person)) departmentTotals[rhDepartment(person.service)].eligibleEmployees++;
   const cells = new Map(), coverage = new Set();
   for (const date of [...(snapshot.dailySummaries || []).map(row => row.isoDate), ...(snapshot.rawRows || []).map(row => row.isoDate), ...(snapshot.closedDates || [])]) if (isoDay(date)) coverage.add(date);
   for (const sheet of snapshot.weeklySheets || []) {
@@ -83,21 +95,37 @@ export function summarizeRhPointage({ snapshot, employees, corrections = [], upd
     cells.set(`${employeeKey(person)}|${correction.isoDate}`, cell);
   }
   let totalMinutes = 0, reviewCount = 0, employeeDays = 0;
-  for (const cell of cells.values()) {
+  const personTotals=new Map();
+  for (const [key,cell] of cells) {
+    const personId=key.slice(0,key.lastIndexOf('|'));
+    const person=staff.get(personId);
+    const departmentId=rhDepartment(person?.service);
+    const department=departmentTotals[departmentId];
     const status = normalized(cell.status);
     if (['EMPTY', 'X'].includes(status)) continue;
     employeeDays++;
+    department.employeeDays++;
+    let detail;
+    if (includeDetails) {
+      if (!personTotals.has(personId)) personTotals.set(personId,{id:personId,name:String(person?.full_name || [person?.first_name,person?.last_name].filter(Boolean).join(' ') || `MOD ${personId}`).trim(),department:departmentId,totalMinutes:0,reviewCount:0});
+      detail=personTotals.get(personId);
+    }
     if (['ABS', 'CONGE', 'CSS', 'CM', 'REPOS'].includes(status)) continue;
-    if (status !== 'POINTAGE' || !Number.isFinite(cell.minutes) || cell.minutes < 0) reviewCount++;
-    else totalMinutes += cell.minutes;
+    if (status !== 'POINTAGE' || !Number.isFinite(cell.minutes) || cell.minutes < 0) {reviewCount++;department.reviewCount++;if (detail) detail.reviewCount++;}
+    else {totalMinutes += cell.minutes;department.totalMinutes += cell.minutes;if (detail) detail.totalMinutes+=cell.minutes;}
   }
   const coveredDates = requested.filter(day => coverage.has(day));
   const missingDates = requested.filter(day => !coverage.has(day));
   const status = !coveredDates.length || !employeeDays ? 'empty' : missingDates.length || reviewCount ? 'partial' : 'ready';
-  return { status, hours: status === 'empty' || reviewCount && totalMinutes === 0 ? null : totalMinutes / 60, totalMinutes, from, to, coveredDates, missingDates, reviewCount, employeeDays, updatedAt };
+  const departments=Object.fromEntries(Object.entries(departmentTotals).map(([id,totals])=>{
+    const status=!coveredDates.length || !totals.employeeDays ? 'empty' : missingDates.length || totals.reviewCount ? 'partial' : 'ready';
+    return [id,{...totals,status,hours:status==='empty' || totals.reviewCount && totals.totalMinutes===0 ? null : totals.totalMinutes/60}];
+  }));
+  const details=includeDetails ? {people:[...personTotals.values()].map(person=>({...person,hours:person.reviewCount && person.totalMinutes===0 ? null : person.totalMinutes/60}))} : {};
+  return { status, hours: status === 'empty' || reviewCount && totalMinutes === 0 ? null : totalMinutes / 60, totalMinutes, from, to, coveredDates, missingDates, reviewCount, employeeDays, updatedAt, departments, ...details };
 }
 
-export async function loadRhPointage(from, to, { fetchImpl = fetch } = {}) {
+export async function loadRhPointage(from, to, { fetchImpl = fetch, includeDetails = false } = {}) {
   // Validate before making any external read.
   summarizeRhPointage({ snapshot: null, employees: [] }, from, to);
   const base = process.env.RH_SUPABASE_URL || RH_SOURCE.url;
@@ -127,11 +155,11 @@ export async function loadRhPointage(from, to, { fetchImpl = fetch } = {}) {
   for (let date = from; date <= to; date = new Date(Date.parse(`${date}T12:00:00Z`) + 86400000).toISOString().slice(0,10)) months.add(date.slice(0,7));
   for (const month of [...months].slice(1)) correctionRows.push(...await readPages('hr_dashboard_store', { select: 'payload,updated_at', id: `like.rh-pointage-correction-${month}*`, order:'id.asc' }));
   const snapshot = decodeRhSnapshot(snapshots[0]?.payload);
-  if (!snapshot) return summarizeRhPointage({snapshot:null, employees:[]}, from, to);
+  if (!snapshot) return summarizeRhPointage({snapshot:null, employees:[],includeDetails}, from, to);
   const selected = registry[0]?.payload?.recordIds;
-  const employees = await readPages('hr_staff_directory', { select: 'record_id,id,zk,saber,final_code,kind,department,status', order: 'record_id.asc' });
+  const employees = await readPages('hr_staff_directory', { select: 'record_id,id,zk,saber,final_code,kind,department,service,status'+(includeDetails?',full_name,first_name,last_name':''), order: 'record_id.asc' });
   const allowed = Array.isArray(selected) ? new Set(selected.map(String)) : null;
   const corrections = correctionRows.flatMap(row => row.payload?.cleared ? [] : row.payload?.correction ? [row.payload.correction] : row.payload?.corrections || []);
   const updatedAt = [snapshots[0]?.updated_at, ...correctionRows.map(row => row.updated_at)].filter(Boolean).sort().at(-1) || null;
-  return summarizeRhPointage({ snapshot, employees: allowed ? employees.filter(row => allowed.has(String(row.record_id))) : employees, corrections, updatedAt }, from, to);
+  return summarizeRhPointage({ snapshot, employees: allowed ? employees.filter(row => allowed.has(String(row.record_id))) : employees, corrections, updatedAt, includeDetails }, from, to);
 }

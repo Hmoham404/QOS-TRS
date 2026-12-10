@@ -1,5 +1,55 @@
-import { mockEmptyQuality } from './mock-quality.js';
+import { mockEmptyQuality, mockEmptySorting } from './mock-quality.js';
 import { test, expect } from '@playwright/test';
+
+test('Comparaison : heures MOD importées par service, dates, activité et actualisation RH',async({page})=>{
+  await mockEmptyQuality(page);await mockEmptySorting(page);
+  let unavailable=false;const calls=[],detailCalls=[];
+  await page.route('**/api/rh-pointage?**',async route=>{
+    if (unavailable) return route.fulfill({status:503,json:{error:'Unavailable'}});
+    const query=new URL(route.request().url()).searchParams,from=query.get('from'),to=query.get('to');calls.push(from);
+    const bucket=hours=>({status:hours==null?'empty':'ready',hours,eligibleEmployees:hours==null?0:2});
+    const details=query.get('details')==='1';if(details) detailCalls.push(from);
+    await route.fulfill({json:{from,to,status:'partial',hours:538.6,coveredDates:[from],missingDates:[],reviewCount:3,departments:{injection:bucket(100),welding:bucket(null),metallization:bucket(200),assembly:bucket(200), 'screen-printing':bucket(38.6)},...(details?{people:[{id:'1',name:'MOD Injection Exemple',department:'injection',hours:100,reviewCount:1},{id:'2',name:'MOD Décoration Exemple',department:'screen-printing',hours:38.6,reviewCount:0}]}:{})}});
+  });
+  await page.goto('/');await page.locator('.brand').click();
+  await page.getByLabel('Date analysée').fill('2026-10-08');
+  await expect(page.getByTestId('rh-hours-injection').locator('strong')).toHaveText('100,00 h');
+  await expect(page.getByTestId('rh-hours-metallization').locator('strong')).toHaveText('200,00 h');
+  await expect(page.getByTestId('rh-hours-assembly').locator('strong')).toHaveText('238,60 h');
+  expect(detailCalls).toHaveLength(0);
+  await expect(page.getByTestId('rh-hours-injection')).not.toContainText('RH · heures disponibles, pointage incomplet');
+  await page.getByTestId('rh-hours-injection').click();
+  const details=page.getByRole('dialog',{name:'Pointage MOD · Liste et heures'});
+  await expect(details).toContainText('MOD Injection Exemple');
+  await expect(details).not.toContainText('MOD Décoration Exemple');
+  await expect(details.locator('tbody tr')).toHaveCount(1);
+  await expect(details.locator('tbody td').last()).toHaveText('100,00 h');
+  await expect(details).toContainText('À vérifier (1)');
+  expect(detailCalls.length).toBeGreaterThan(0);
+  expect(detailCalls.every(date=>date==='2026-10-08')).toBe(true);
+  await details.getByRole('button',{name:'Fermer',exact:true}).click();
+  await expect(page.getByTestId('rh-hours-injection')).toBeFocused();
+  const assembly=page.locator('.comparison-card[data-department=assembly]');
+  await assembly.locator('.comparison-scope-trigger').click();
+  await assembly.getByRole('option',{name:'Décoration',exact:true}).click();
+  await expect(page.getByTestId('rh-hours-assembly').locator('strong')).toHaveText('38,60 h');
+  await page.getByTestId('rh-hours-assembly').click();
+  await expect(details).toContainText('MOD Décoration Exemple');
+  await expect(details).not.toContainText('MOD Injection Exemple');
+  await page.setViewportSize({width:390,height:844});
+  await expect(details).toBeVisible();
+  await page.screenshot({path:'.runtime/rh-mod-list-mobile.png',fullPage:true});
+  await page.keyboard.press('Escape');
+  await expect(details).toHaveCount(0);
+  await page.setViewportSize({width:1440,height:1100});
+  await page.getByLabel('Date analysée').fill('2026-10-07');
+  await expect.poll(()=>calls.at(-1)).toBe('2026-10-07');
+  unavailable=true;await page.getByLabel('Actualiser le pointage RH',{exact:true}).click();
+  await expect(page.getByTestId('rh-hours-injection').locator('strong')).toHaveText('— h');
+  await expect(page.getByRole('alert').filter({hasText:'Pointage RH indisponible'})).toBeVisible();
+  unavailable=false;await page.getByLabel('Actualiser le pointage RH',{exact:true}).click();
+  await expect(page.getByTestId('rh-hours-injection').locator('strong')).toHaveText('100,00 h');
+});
 
 test('Le rapport calcule le DLE avec les heures RH disponibles, même incomplètes ou sans production',async({page})=>{
   await page.route('**/api/rh-pointage?**',async route=>{

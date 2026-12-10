@@ -8,7 +8,13 @@ import qualitySortingHandler from './api/quality-sorting.js';
 import qualityDefectsHandler from './api/quality-defects.js';
 const rhPointageApi = () => ({
   name: 'rh-pointage-api',
-  configureServer(server) { server.middlewares.use('/api/rh-pointage', rhPointageHandler); server.middlewares.use('/api/quality-defects', qualityDefectsHandler); server.middlewares.use('/api/quality-sorting', qualitySortingHandler); },
+  configureServer(server) {
+    // Load server modules through Vite so API edits follow the same refresh as the UI.
+    for (const route of ['rh-pointage','quality-defects','quality-sorting']) server.middlewares.use(`/api/${route}`,async(req,res,next)=>{
+      try {const {default:handler}=await server.ssrLoadModule(`/api/${route}.js`);await handler(req,res);}
+      catch(error) {next(error);}
+    });
+  },
   configurePreviewServer(server) { server.middlewares.use('/api/rh-pointage', rhPointageHandler); server.middlewares.use('/api/quality-defects', qualityDefectsHandler); server.middlewares.use('/api/quality-sorting', qualitySortingHandler); },
 });
 export default defineConfig(({mode}) => {

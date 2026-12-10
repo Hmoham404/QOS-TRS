@@ -3,12 +3,50 @@ import assert from 'node:assert/strict';
 import { gzipSync } from 'node:zlib';
 import { decodeRhSnapshot, summarizeRhPointage, loadRhPointage } from '../server/rh-pointage.js';
 import handler from '../api/rh-pointage.js';
+import { comparisonRhPointage } from '../src/rh-pointage.js';
+import { COMPARISON_GROUPS } from '../src/comparison-groups.js';
 
 const date='2026-11-26';
 const person=(id,extra={})=>({id,zk:id,record_id:id,kind:'MOD',department:'PRODUCTION',status:'Actif',...extra});
 const row=(id,minutes=480,status='POINTAGE')=>({id,employeeKey:id,days:[{isoDate:date,status,workedMinutes:minutes}]});
 const snapshot=(rows)=>({weeklySheets:[{dayColumns:[{isoDate:date}],rows}]});
 const summary=(data,from=date,to=date)=>summarizeRhPointage(data,from,to);
+
+test('RH : liste MOD à la demande, mêmes corrections et heures que les totaux',()=>{
+  const employees=[person('1',{service:'INJ',full_name:'MOD Exemple',address:'PRIVATE ADDRESS'}),person('2',{service:'INJ',first_name:'MOD',last_name:'Absent'}),person('3',{service:'MET',full_name:'MOD À vérifier'})];
+  const data={snapshot:snapshot([row('1'),row('2',0,'ABS'),row('3',null,'AVR')]),employees,corrections:[{employeeKey:'1',isoDate:date,after:{entry:'08:00',exit:'12:00'}}]};
+  const totals=summary(data),details=summary({...data,includeDetails:true});
+  assert.equal(totals.people,undefined);
+  assert.equal(JSON.stringify(totals).includes('MOD Exemple'),false);
+  assert.equal(details.people.find(p=>p.id==='1').name,'MOD Exemple');
+  assert.equal(details.people.find(p=>p.id==='1').hours,4);
+  assert.equal(details.people.find(p=>p.id==='2').hours,0);
+  assert.equal(details.people.find(p=>p.id==='3').hours,null);
+  assert.equal(details.people.find(p=>p.id==='3').reviewCount,1);
+  assert.equal(details.people.filter(p=>p.department==='injection').reduce((sum,p)=>sum+p.hours,0),details.departments.injection.hours);
+  assert.equal(JSON.stringify(details).includes('PRIVATE ADDRESS'),false);
+  assert.equal(summary({snapshot:null,employees:[],includeDetails:true}).people.length,0);
+});
+
+test('RH : ventilation par service, corrections et total usine sans identité exposée',()=>{
+  const employees=[person('1',{service:'INJ'}),person('2',{service:'MET'}),person('3',{service:'ASSEM/TRI'}),person('4',{service:'Sérigraphie'}),person('5',{service:'Autres'})];
+  const result=summary({snapshot:snapshot(employees.map(p=>row(p.id))),employees,corrections:[{employeeKey:'4',isoDate:date,after:{entry:'08:00',exit:'12:00'}}]});
+  assert.equal(result.hours,36);
+  assert.equal(result.departments.injection.hours,8);
+  assert.equal(result.departments.metallization.hours,8);
+  assert.equal(result.departments.assembly.hours,8);
+  assert.equal(result.departments['screen-printing'].hours,4);
+  assert.equal(result.departments.other.hours,8);
+  assert.equal(result.departments.welding.hours,null);
+  assert.equal(Object.values(result.departments).reduce((sum,item)=>sum+(item.hours||0),0),result.hours);
+  assert.ok(!JSON.stringify(result).includes('employeeKey'));
+  assert.equal(comparisonRhPointage(result,COMPARISON_GROUPS[0]).hours,8);
+  assert.equal(comparisonRhPointage(result,COMPARISON_GROUPS[2]).hours,12);
+  assert.equal(comparisonRhPointage(result,COMPARISON_GROUPS[2],'screen-printing').hours,4);
+  assert.equal(comparisonRhPointage(result,COMPARISON_GROUPS[1],'painting').status,'unallocated');
+  assert.equal(comparisonRhPointage(result,COMPARISON_GROUPS[0],'','machine').hours,null);
+  assert.equal(comparisonRhPointage({status:'error'},COMPARISON_GROUPS[0]).hours,null);
+});
 
 test('RH : seulement MOD Production actifs, identités normalisées et aucune double addition',()=>{
   const employees=[person('001'),person('2',{kind:'MOI'}),person('3',{department:'ADMINISTRATION'}),person('4',{status:'STC'})];

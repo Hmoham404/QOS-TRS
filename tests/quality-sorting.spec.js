@@ -18,10 +18,10 @@ test('Tri importé : dates, département, actualisation, absence de double compt
   await page.goto('/');await page.locator('.brand').click();
   await page.getByLabel('Date analysée').fill('2026-12-09');
   const card=page.getByRole('article',{name:'Tri du tableau de bord qualité'});
-  await expect(card.locator('.comparison-metrics strong')).toHaveText(['54,00 h','9','1 200','60']);
+  await expect(card.locator('.comparison-metrics strong')).toHaveText(['54,00 h','6,75','1 200','60']);
   await expect(page.locator('.comparison-sorting dd')).toHaveText('54,00 h');
   await card.getByLabel('Atelier du tri').selectOption('screen-printing');
-  await expect(card.locator('.comparison-metrics strong')).toHaveText(['6,00 h','3','200','10']);
+  await expect(card.locator('.comparison-metrics strong')).toHaveText(['6,00 h','0,75','200','10']);
   await card.getByText('Détail des équipes de tri',{exact:true}).click();
   await expect(card).toContainText('Client B');await expect(card).not.toContainText('Client A');
   await page.getByLabel('Date analysée').fill('2026-12-08');
