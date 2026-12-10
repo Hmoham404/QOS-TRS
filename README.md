@@ -2,6 +2,10 @@
 
 ## Tri qualité et machines de Décoration
 
+Un clic sur **Pièces bloquées** ouvre le traitement des lots du périmètre affiché. Choisir un relevé, saisir les quantités à ajouter aux conformes et aux rebuts de production, puis **Enregistrer la décision**. Le solde bloqué diminue et les quantités sont corrigées sur la date de production d’origine, sans augmenter la quantité totale produite. Le traitement peut être partiel. Chaque décision est conservée dans le commentaire du relevé, avec son horodatage, les quantités et le solde, et reste dans les sauvegardes et exports. Une version de relevé modifiée entre-temps est refusée. Les corrections sont conservées lors des synchronisations horaires suivantes, sans inventer une heure de production. Aucune migration SQL supplémentaire n’est nécessaire pour ce traitement.
+
+Les pièces bloquées sont incluses dans la quantité totale de production utilisée pour la performance et la qualité : **conformes + rebuts démarrage + rebuts production + bloquées**. Elles restent distinctes des pièces rebutées. La case **Pièces bloquées** devient rouge dès que le total filtré est positif. Les exports et les détails de calcul appliquent cette règle ; les pertes OEE isolent le temps théorique des pièces bloquées. Pour la vue SQL partagée, appliquer **`supabase/23_blocked_production_total.sql` après 01 à 22**. Les anciens relevés sans quantité bloquée gardent les mêmes résultats.
+
 Un clic sur **Heures de pointage** ouvre la liste des MOD du service et leurs heures validées sur la période choisie. Les noms sont chargés uniquement à l’ouverture de ce détail (`/api/rh-pointage?from=…&to=…&details=1`) ; les appels de synthèse ne renvoient pas de liste nominative. Les corrections RH s’appliquent aux totaux comme aux heures par personne. Les pointages à vérifier sont signalés dans la liste, sans remplacer les heures inconnues par zéro.
 
 La case **Heures de pointage** de la comparaison charge également le pointage RH des MOD actifs de Production, pour les dates choisies. Les services RH INJ, MET, ASSEM (y compris ASSEM/TRI) et SERIG sont rattachés aux ateliers correspondants. Les regroupements des cadres additionnent leurs services ; un choix d’activité affiche son service. Les heures ne sont pas réparties artificiellement entre machines ou lignes Métallisation : ces filtres affichent une mention de non-ventilation. Le bouton **Actualiser le pointage RH** recharge la source. Les heures déclarées et le DLE QOS gardent leur calcul actuel. Les services non reconnus restent dans le total RH usine, sans affectation inventée à un atelier.
@@ -283,7 +287,7 @@ La désignation et les temps proviennent de l’article. La performance utilise 
 Cycle théorique par pièce = cycle du moule / nombre d’empreintes
 Temps requis = ouverture − arrêts planifiés
 Temps machine = temps requis − pannes − démarrage/arrêt − changement de moule
-Quantité totale = conformes + rebuts démarrage + rebuts production
+Quantité totale = conformes + rebuts démarrage + rebuts production + pièces bloquées
 Disponibilité = temps machine / temps requis
 Performance = quantité totale × cycle par pièce / (temps requis × 60)
 Qualité = conformes / quantité totale

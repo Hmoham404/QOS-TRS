@@ -1,0 +1,28 @@
+import {test,expect} from '@playwright/test';
+import {departmentSeed} from '../src/departments.js';
+import {extraLossDefaults} from '../src/losses.js';
+import {mockEmptyQuality,mockEmptySorting} from './mock-quality.js';
+test('Bloquées : total performance/qualité et case rouge uniquement au-dessus de zéro',async({page})=>{
+  await mockEmptyQuality(page);await mockEmptySorting(page);
+  const data=departmentSeed('metallization');
+  data.records=[{id:crypto.randomUUID(),date:'2026-12-09',shift:'Matin',department:'metallization',press_id:data.presses[0].id,article_id:data.articles[0].id,opening_min:60,planned_min:0,...extraLossDefaults(),breakdown_min:0,startup_min:0,changeover_min:0,good_qty:100,startup_rejects:10,production_rejects:10,blocked_qty:30,cycle_seconds:5,standard_seconds:180,labor_hours:8}];
+  await page.addInitScript(data=>localStorage.setItem('qos-metallization-v1',JSON.stringify(data)),data);
+  await page.goto('/');await page.locator('.brand').click();
+  await page.getByLabel('Date analysée').fill('2026-12-09');
+  const card=page.locator('.comparison-card[data-department=metallization]');
+  const blocked=page.getByTestId('blocked-qty-metallization');
+  await expect(blocked).toHaveAttribute('data-status','red');
+  await expect(blocked.locator('strong')).toHaveText('30');
+  await expect(card.getByRole('button',{name:'Performance · Métallisation · Données du calcul'}).locator('strong')).toHaveText('20,8 %');
+  await expect(card.getByRole('button',{name:'Qualité · Métallisation · Voir la courbe'}).locator('strong')).toHaveText('66,7 %');
+  await expect(card.locator('.comparison-quality strong').nth(2)).toHaveText('20');
+  await card.screenshot({path:'.runtime/blocked-total-red.png'});
+  await card.getByRole('button',{name:'Performance · Métallisation · Données du calcul'}).click();
+  const details=page.getByRole('dialog');
+  await expect(details.getByText('Pièces bloquées',{exact:true})).toBeVisible();
+  await expect(details.locator('.metric-source-result')).toContainText('150');
+  await details.getByRole('button',{name:'Fermer',exact:true}).click();
+  await page.getByLabel('Date analysée').fill('2026-12-10');
+  await expect(blocked).not.toHaveAttribute('data-status','red');
+  await expect(blocked.locator('strong')).toHaveText('0');
+});

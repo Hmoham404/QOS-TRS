@@ -18,7 +18,9 @@ export function calculate(r) {
   const required = r.opening_min - r.planned_min;
   const runtime = required - unplannedMinutes(r);
   const machines = machineCount(r);
-  const total = r.good_qty + r.startup_rejects + r.production_rejects;
+  const rejects = r.startup_rejects + r.production_rejects;
+  const blocked = Number(r.blocked_qty) || 0;
+  const total = r.good_qty + rejects + blocked;
   const earned = r.standard_seconds * r.good_qty / 3600;
   return {
     required,
@@ -26,7 +28,8 @@ export function calculate(r) {
     machineRequired: required * machines,
     machineRuntime: runtime * machines,
     total,
-    rejects: total - r.good_qty,
+    rejects,
+    blocked,
     availability: ratio(runtime, required),
     performance: ratio(total * r.cycle_seconds, required * machines * 60),
     quality: ratio(r.good_qty, total),

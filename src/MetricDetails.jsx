@@ -7,10 +7,10 @@ import { getLocale, t } from './i18n.js';
 import './department-comparison.css';
 
 const inputFields = {
-  performance: [['good_qty','Pièces conformes'],['startup_rejects','Rebuts démarrage'],['production_rejects','Rebuts production'],['cycle_seconds','Cycle (s/pièce)'],['opening_min','Ouverture (min)'],['planned_min','Arrêts planifiés (min)']],
+  performance: [['good_qty','Pièces conformes'],['startup_rejects','Rebuts démarrage'],['production_rejects','Rebuts production'],['blocked_qty','Pièces bloquées'],['cycle_seconds','Cycle (s/pièce)'],['opening_min','Ouverture (min)'],['planned_min','Arrêts planifiés (min)']],
   trs: [['good_qty','Pièces conformes'],['cycle_seconds','Cycle (s/pièce)'],['opening_min','Ouverture (min)'],['planned_min','Arrêts planifiés (min)']],
-  quality: [['good_qty','Pièces conformes'],['startup_rejects','Rebuts démarrage'],['production_rejects','Rebuts production']],
-  rejects: [['good_qty','Pièces conformes'],['startup_rejects','Rebuts démarrage'],['production_rejects','Rebuts production']],
+  quality: [['good_qty','Pièces conformes'],['startup_rejects','Rebuts démarrage'],['production_rejects','Rebuts production'],['blocked_qty','Pièces bloquées']],
+  rejects: [['good_qty','Pièces conformes'],['startup_rejects','Rebuts démarrage'],['production_rejects','Rebuts production'],['blocked_qty','Pièces bloquées']],
   availability: [['opening_min','Ouverture (min)'],['planned_min','Arrêts planifiés (min)']],
   dle: [['good_qty','Pièces conformes'],['standard_seconds','Standard (s/pièce)'],['operator_count','Nombre MOD'],['labor_duration_hours','Durée de travail par opérateur']],
 };

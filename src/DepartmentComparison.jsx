@@ -18,8 +18,9 @@ import './department-comparison.css';
 const MetricDetails = lazy(() => import('./MetricDetails.jsx'));
 const ComparisonTrend = lazy(() => import('./ComparisonTrend.jsx'));
 const RhPointageDetails = lazy(() => import('./RhPointageDetails.jsx'));
+const BlockedResolution = lazy(() => import('./BlockedResolution.jsx'));
 
-export default function DepartmentComparison({ meeting = false }) {
+export default function DepartmentComparison({ meeting = false, onRecordsChanged = () => {} }) {
   const [results, setResults] = useState({});
   const [from, setFrom] = useState(today);
   const [to, setTo] = useState(today);
@@ -32,6 +33,15 @@ export default function DepartmentComparison({ meeting = false }) {
   const [rh,setRh] = useState({status:'loading'});
   const [rhReload,setRhReload] = useState(0);
   const [rhDetails,setRhDetails] = useState(null);
+  const [blockedDetails,setBlockedDetails] = useState(null);
+  function updateResolvedRecord(record) {
+    setResults(current=>{
+      const existing=current[record.department];
+      if(!existing?.data) return current;
+      return {...current,[record.department]:{...existing,data:{...existing.data,records:existing.data.records.map(row=>row.id===record.id?record:row)}}};
+    });
+    onRecordsChanged();
+  }
   const rhKey=`${from}:${to}`;
   const currentRh=rh.key===rhKey?rh:{status:'loading'};
   useEffect(()=>{
@@ -118,7 +128,7 @@ export default function DepartmentComparison({ meeting = false }) {
             <div className="comparison-metric" data-status={metricStatus(ratio(totals.rejects, totals.total), 'rejects', id)}><span>{t('% Rebut')}</span><strong>{percent(ratio(totals.rejects, totals.total))}</strong><div className="comparison-track"><i style={{width: `${Math.max(0, Math.min(100, (ratio(totals.rejects, totals.total) ?? 0) * 100))}%`}} /></div></div>
             <div className="comparison-metric comparison-time"><span>{t('Pièces conformes')}</span><strong>{num(totals.good)}</strong></div>
             <div className="comparison-metric comparison-time"><span>{t('Pièces rebutées')}</span><strong>{num(totals.rejects)}</strong></div>
-            <div className="comparison-metric comparison-time"><span>{t('Pièces bloquées')}</span><strong>{num(totals.blocked)}</strong></div>
+            <button type="button" className="comparison-metric comparison-time" data-testid={`blocked-qty-${id}`} data-status={totals.blocked>0?'red':undefined} aria-label={`Pièces bloquées · ${scopeName} · Traiter`} onClick={()=>setBlockedDetails({rows,label:trendDepartment})}><span>{t('Pièces bloquées')}</span><strong>{num(totals.blocked)}</strong></button>
           </div>
           {!rows.length && <p className="comparison-empty">{t('Aucun relevé pour cette période.')}</p>}
         </>}
@@ -127,6 +137,7 @@ export default function DepartmentComparison({ meeting = false }) {
     {meeting && factoryReady && !factory.rows.length && <p className="comparison-state">{t('Aucun relevé pour cette période.')}</p>}
     {calculation && <Suspense fallback={null}><MetricDetails {...calculation} onClose={() => setCalculation(null)} onTrend={calculation.factory ? undefined : () => { setTrend({...calculation, rows:calculation.trendRows}); setCalculation(null); }}/></Suspense>}
     {rhDetails && <Suspense fallback={null}><RhPointageDetails {...rhDetails} onClose={()=>setRhDetails(null)}/></Suspense>}
+    {blockedDetails && <Suspense fallback={null}><BlockedResolution {...blockedDetails} onSaved={updateResolvedRecord} onClose={()=>setBlockedDetails(null)}/></Suspense>}
     {trend && <Suspense fallback={<div role="status">{t('Chargement des données…')}</div>}><ComparisonTrend {...trend} onClose={() => setTrend(null)} /></Suspense>}
   </section>;
 }

@@ -34,11 +34,13 @@ export function trsLosses(rows) {
     totals.speed += Math.max(0, speed);
     speedGain += Math.max(0, -speed);
     totals.quality += c.rejects * r.cycle_seconds / 60;
+    if (c.blocked>0) totals.blocked=(totals.blocked || 0)+c.blocked*r.cycle_seconds/60;
   }
   const labels = {
     ...Object.fromEntries(UNPLANNED_TYPES.map(([key, type]) => [key, [type.label, type.color]])),
     speed: [translate("Pertes de cadence"), "#487ac3"],
-    quality: [translate("Rebuts"), "#8b6bc0"]
+    quality: [translate("Rebuts"), "#8b6bc0"],
+    blocked: [translate("Pièces bloquées"), "#c65362"]
   };
   const total = Object.values(totals).reduce((sum, value) => sum + value, 0);
   const items = Object.entries(totals).map(([key, minutes]) => ({

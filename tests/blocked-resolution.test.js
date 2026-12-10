@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {resolveBlocked,blockedDecisions,blockedResolutionVersion,operatorBlockedQuantity} from '../src/blocked-resolution.js';
+import {calculate} from '../src/domain.js';
+import {applyHourly} from '../src/hourly.js';
+import {departmentSeed} from '../src/departments.js';
+import {createLocalStore} from '../src/local-data.js';
+import {extraLossDefaults} from '../src/losses.js';
+const data=departmentSeed('metallization');
+const base={id:crypto.randomUUID(),department:'metallization',date:'2026-12-09',shift:'Matin',press_id:data.presses[0].id,article_id:data.articles[0].id,opening_min:480,planned_min:0,...extraLossDefaults(),breakdown_min:0,startup_min:0,changeover_min:0,good_qty:100,startup_rejects:10,production_rejects:10,blocked_qty:30,cycle_seconds:5,standard_seconds:180,labor_hours:8,notes:'Contrôle du lot'};
+test('Déblocage partiel puis complet : date, total et trace conservés',()=>{
+  const first=resolveBlocked(base,20,5,'2026-12-10T10:00:00.000Z');
+  assert.equal(first.date,base.date);assert.equal(first.good_qty,120);assert.equal(first.production_rejects,15);assert.equal(first.blocked_qty,5);
+  assert.equal(calculate(first).total,calculate(base).total);assert.equal(calculate(first).performance,calculate(base).performance);
+  assert.equal(calculate(first).quality,120/150);
+  assert.equal(blockedDecisions(first.notes).length,1);assert.ok(first.notes.startsWith(base.notes));
+  const final=resolveBlocked(first,0,5);
+  assert.equal(final.blocked_qty,0);assert.equal(final.production_rejects,20);assert.equal(blockedDecisions(final.notes).length,2);
+  for (const [good,rejects] of [[31,0],[-1,1],[1.5,0],[0,0],[Infinity,0]]) assert.throws(()=>resolveBlocked(base,good,rejects));
+  assert.equal(base.blocked_qty,30);
+});
+test('Les heures suivantes conservent les décisions sans affecter une heure inventée',()=>{
+  const hour={slot:0,good_qty:100,startup_rejects:10,production_rejects:10,stops:{},note:'Première heure'};
+  const resolved=resolveBlocked({...base,hourly_log:[hour]},20,5);
+  const second={...hour,slot:1,good_qty:50,startup_rejects:0,production_rejects:0,note:''};
+  const synced=applyHourly(resolved,[hour,second]);
+  assert.equal(synced.good_qty,170);assert.equal(synced.production_rejects,15);assert.equal(synced.blocked_qty,5);
+  assert.deepEqual(synced.hourly_log,[hour,second]);
+  const repeated=applyHourly(synced,synced.hourly_log);
+  assert.equal(repeated.good_qty,170);assert.equal(repeated.production_rejects,15);assert.equal(blockedDecisions(repeated.notes).length,1);
+  assert.equal(operatorBlockedQuantity(synced,{blocked_qty:30}),5);
+  assert.equal(operatorBlockedQuantity(synced,{blocked_qty:7,blocked_resolution_version:blockedResolutionVersion(synced)}),7);
+});
+test('Sauvegarde locale : décision persistée, version périmée refusée sans double ajout',()=>{
+  const values=new Map(),storage={getItem:key=>values.get(key),setItem:(key,value)=>values.set(key,value)};
+  const store=createLocalStore({presses:[],articles:[],records:[]},storage);
+  const original=store.saveRecord(base,'metallization');
+  const saved=store.saveRecord(resolveBlocked(original,20,5),'metallization');
+  assert.equal(store.read('metallization').records[0].blocked_qty,5);
+  assert.throws(()=>store.saveRecord(resolveBlocked(original,20,5),'metallization'),/changé/);
+  assert.equal(store.read('metallization').records[0].good_qty,saved.good_qty);
+});

@@ -39,6 +39,7 @@
 .comparison-time strong{margin-bottom:4px;font-variant-numeric:tabular-nums}
 .comparison-time small{font-size:14px;font-weight:600;letter-spacing:0;color:var(--text-muted)}
 .comparison-dialog{overflow-y:auto}
+.blocked-resolution-fields{border:0;padding:0;margin:20px 0;min-width:0}.blocked-resolution-fields select{max-width:100%;width:100%}.blocked-resolution-fields .form-grid{margin:18px 0}
 .availability-point{cursor:pointer}
 .availability-point:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 .availability-stops{margin-top:26px;padding-top:22px;border-top:1px solid var(--line)}

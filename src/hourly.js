@@ -4,6 +4,7 @@ import { unplannedTypesFor, UNPLANNED_TYPES, extraLossDefaults } from './losses.
 import { defaultStart } from './analytics.js';
 import { readShiftTime, hasShiftBreakdown, shiftOpeningMinutes, DEFAULT_SHIFT_TIME, SHIFT_BREAK_FIELDS } from './shift-time.js';
 import { isSortingOnly } from './sorting.js';
+import { blockedDecisions } from './blocked-resolution.js';
 import { departmentConfig } from './departments.js';
 
 export const MAX_HOURS = 24;
@@ -103,10 +104,15 @@ export function applyHourly(record, log) {
   const hours = mergeHourly([], log);
   const next = { ...record, hourly_log: hours, timeline_complete: false, stop_events: [] };
   for (const k of HOUR_QTY_FIELDS) next[k] = hours.reduce((s, h) => s + (Number(h[k]) || 0), 0);
+  const decisions=blockedDecisions(record.notes);
+  next.good_qty+=decisions.reduce((sum,item)=>sum+item.good,0);
+  next.production_rejects+=decisions.reduce((sum,item)=>sum+item.rejects,0);
   for (const [, type] of UNPLANNED_TYPES) next[type.field] = hours.reduce((s, h) => s + (Number(h.stops?.[type.field]) || 0), 0);
   const slots = hourSlots(next);
   const notes = hours.filter(h => h.note?.trim()).map(h => `${slots[h.slot]?.start ?? h.slot}–${slots[h.slot]?.end ?? ''} · ${h.note.trim()}`);
-  next.notes = notes.join('\n').slice(0, 4000);
+  const decisionNotes=decisions.map(item=>item.line).join('\n');
+  const hourlyNotes=notes.join('\n').slice(0,Math.max(0,4000-decisionNotes.length-(decisionNotes?1:0)));
+  next.notes = [hourlyNotes,decisionNotes].filter(Boolean).join('\n');
   return next;
 }
 

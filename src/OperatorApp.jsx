@@ -23,6 +23,7 @@ import {
 } from './hourly.js';
 import './operator.css';
 import SortingLabor from './SortingLabor.jsx';
+import {blockedResolutionVersion,operatorBlockedQuantity} from './blocked-resolution.js';
 
 const storageKey = 'qos-operator-v1:' + encodeURIComponent(dataScope);
 const isNetworkError = error => !navigator.onLine || /Failed to fetch|fetch failed|NetworkError|Load failed|Hors connexion|injoignable/i.test(error?.message || '');
@@ -40,7 +41,7 @@ const durationLabel = minutes => `${Math.floor(minutes / 60)} h${minutes % 60 ? 
 // Values chosen on this device (MOD, plan, blocked quantity, shift times) applied to the record.
 function prepared(base, session, machine) {
   let record = { ...base, operator_count: machine.operator_count, planned_qty: plannedValue(machine.planned_qty),
-    blocked_qty: machine.blocked_qty !== undefined ? machine.blocked_qty : base.blocked_qty ?? null };
+    blocked_qty: operatorBlockedQuantity(base,machine) };
   if (session.shift_start && session.shift_end) record = withShiftTime(record, session.shift_start, session.shift_end);
   return record;
 }
@@ -550,7 +551,7 @@ function Shift({ session, setSession, onLeave }) {
   }
   function saveBlocked(pressId, value) {
     const latest = readSession() || session;
-    commit({ ...latest, machines: latest.machines.map(m => m.press_id === pressId ? { ...m, blocked_qty: value, dirty: true } : m) });
+    commit({ ...latest, machines: latest.machines.map(m => m.press_id === pressId ? { ...m, blocked_qty: value, blocked_resolution_version:blockedResolutionVersion(records[pressId]), dirty: true } : m) });
     sync();
   }
   function choose(pressId) {
